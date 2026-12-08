@@ -57,7 +57,6 @@ source = ["app"]
 branch = true
 
 [tool.coverage.report]
-# The measured floor of the suite, not an ambition: coverage was 97% of
-# statements and branches when it was last read (docs/engineering/
-# known-limitations.md, V-06). `make coverage` fails below this.
-fail_under = 95
+# First PR CI run measured 98.82%; enforce the measured value rounded down.
+# The recorded ratchet goal remains 95% (docs/engineering/test-strategy.md).
+fail_under = 98

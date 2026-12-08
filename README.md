@@ -158,7 +158,7 @@ files a source system delivers, before importing them.
 
 | Command | What it does |
 |---|---|
-| `make doctor` | Report whether the local environment is ready for Tier 1 or Tier 2 verification (diagnostic only; does not install dependencies or change databases) |
+| `make doctor` / `make doctor REQUIRE_TIER=1` / `make doctor REQUIRE_TIER=2` | Report each prerequisite and the highest ready tier; `--require-tier N` exits 2 if tier N is not ready (default 0). Database status means `reachable (not authenticated)` only; authentication is verified by `make migrate` and the tests. Read-only: installs nothing and changes no database. |
 | `make setup` | Install the locked dependencies |
 | `make db-up` / `make db-down` | Start / stop the local databases; the development data volume is kept |
 | `make migrate` | Apply the migrations |

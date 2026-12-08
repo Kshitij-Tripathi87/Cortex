@@ -1,42 +1,53 @@
 """Report which repository verification tier is ready to run.
 
-This diagnostic intentionally uses only the Python standard library so it can
-run before the project environment or databases are installed. It never
-prints a database URL, username, password, or `.env` value.
+This diagnostic uses only the Python standard library. It is read-only: it
+installs nothing and makes only a short TCP connection attempt. Database
+credentials and complete connection URLs are never displayed.
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import socket
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_MODULES = ("pytest", "mypy", "fastapi", "sqlalchemy", "httpx2")
+REQUIRED_MODULES = (
+    "alembic",
+    "defusedxml",
+    "fastapi",
+    "openpyxl",
+    "psycopg",
+    "pydantic",
+    "pydantic_settings",
+    "pytest",
+    "sqlalchemy",
+    "httpx2",
+)
 PROBE_TIMEOUT_SECONDS = 3
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Check:
     name: str
     ready: bool
     detail: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DatabaseTarget:
     host: str
     port: int
-    database: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DoctorReport:
     tier1_checks: tuple[Check, ...]
     tier2_checks: tuple[Check, ...]
@@ -48,6 +59,14 @@ class DoctorReport:
     @property
     def tier2_ready(self) -> bool:
         return self.tier1_ready and all(check.ready for check in self.tier2_checks)
+
+    @property
+    def highest_tier(self) -> int:
+        if self.tier2_ready:
+            return 2
+        if self.tier1_ready:
+            return 1
+        return 0
 
 
 def _read_env_file(path: Path) -> dict[str, str]:
@@ -70,25 +89,25 @@ def _read_env_file(path: Path) -> dict[str, str]:
 
 
 def _database_target(value: str | None) -> DatabaseTarget | None:
+    """Extract only a database URL's host and port; never return credentials."""
     if not value:
         return None
     try:
         parsed = urlsplit(value)
-        if parsed.scheme != "postgresql+psycopg" or not parsed.hostname or not parsed.path:
+        if parsed.scheme != "postgresql+psycopg" or not parsed.hostname:
             return None
-        port = parsed.port or 5432
-        database = parsed.path.lstrip("/")
-        if not database or "/" in database:
-            return None
-        return DatabaseTarget(parsed.hostname, port, database)
+        return DatabaseTarget(
+            parsed.hostname,
+            parsed.port if parsed.port is not None else 5432,
+        )
     except ValueError:
-        # Invalid ports and URLs are reported as configuration problems, never
-        # with the original value (which may contain credentials).
+        # Invalid URLs and ports may contain credentials. Do not return or log
+        # the exception text or original value.
         return None
 
 
 def _check_python_environment(root: Path) -> Check:
-    """Find a ready Python 3.12 project environment without installing anything."""
+    """Check for Python 3.12 with the modules needed by the project checks."""
     candidates: list[str] = []
     project_python = root / "services" / "api" / ".venv" / "bin" / "python"
     if project_python.is_file():
@@ -108,6 +127,7 @@ def _check_python_environment(root: Path) -> Check:
         "print(f'{sys.version_info.major}.{sys.version_info.minor}'); "
         "print(','.join(missing))"
     )
+    saw_python312 = False
     for executable in candidates:
         try:
             result = subprocess.run(
@@ -124,49 +144,50 @@ def _check_python_environment(root: Path) -> Check:
         lines = result.stdout.splitlines()
         if not lines or lines[0] != "3.12":
             continue
+        saw_python312 = True
         missing = lines[1].split(",") if len(lines) > 1 and lines[1] else []
-        if missing:
+        if not missing:
             return Check(
-                "Python 3.12 project dependencies",
-                False,
-                "Python 3.12 was found, but the locked project environment is incomplete; "
-                "run make setup.",
+                "Python 3.12 project environment",
+                True,
+                "Python 3.12 and required test/type-check modules are available.",
             )
-        return Check(
-            "Python 3.12 project dependencies",
-            True,
-            "Python 3.12 and required test/type-check modules are available.",
-        )
 
+    if saw_python312:
+        return Check(
+            "Python 3.12 project environment",
+            False,
+            "Python 3.12 was found, but required project modules are missing; run make setup.",
+        )
     return Check(
-        "Python 3.12 project dependencies",
+        "Python 3.12 project environment",
         False,
-        "Python 3.12 with the locked project dependencies was not found; install Python 3.12 "
-        "and run make setup.",
+        "Python 3.12 was not found; install Python 3.12 and run make setup.",
     )
 
 
-def _tcp_check(label: str, target: DatabaseTarget | None) -> Check:
+def _database_check(target: DatabaseTarget | None) -> Check:
+    name = "Database TCP reachability"
+    auth_note = "Authentication is verified by make migrate and the tests, not by make doctor."
     if target is None:
         return Check(
-            label,
+            name,
             False,
-            "Database URL is missing or invalid; check .env.example and .env.",
+            "Database URL is missing or invalid; TCP reachability was not checked. " + auth_note,
         )
     try:
         with socket.create_connection((target.host, target.port), timeout=PROBE_TIMEOUT_SECONDS):
             pass
     except OSError:
         return Check(
-            label,
+            name,
             False,
-            f"TCP connection to {target.host}:{target.port} failed; "
-            "start the local databases with make db-up.",
+            "not reachable (not authenticated); TCP connection failed. " + auth_note,
         )
     return Check(
-        label,
+        name,
         True,
-        f"TCP connection to {target.host}:{target.port} succeeded (database/schema not verified).",
+        "reachable (not authenticated); TCP connection succeeded. " + auth_note,
     )
 
 
@@ -185,9 +206,10 @@ def collect_report(
     environ: Mapping[str, str] | None = None,
     *,
     which: Callable[[str], str | None] = shutil.which,
-    tcp_probe: Callable[[str, DatabaseTarget | None], Check] = _tcp_check,
+    python_check: Callable[[Path], Check] = _check_python_environment,
+    tcp_probe: Callable[[DatabaseTarget | None], Check] = _database_check,
 ) -> DoctorReport:
-    """Collect prerequisite checks; injectable probes keep unit tests offline."""
+    """Collect read-only prerequisite checks; injectable probes keep tests offline."""
     environment = dict(os.environ if environ is None else environ)
     configured = _read_env_file(root / ".env")
     configured.update(environment)
@@ -196,15 +218,11 @@ def collect_report(
     make = which("make")
     lockfile = (root / "services" / "api" / "uv.lock").is_file()
     tier1 = (
-        Check(
-            "uv",
-            uv is not None,
-            "uv is available." if uv else "uv is not installed; install uv.",
-        ),
+        Check("uv", uv is not None, "uv is available." if uv else "uv is not installed."),
         Check(
             "GNU Make",
             make is not None,
-            "make is available." if make else "GNU Make is not installed.",
+            "GNU Make is available." if make else "GNU Make is not installed.",
         ),
         _command_check("ruff", root, which),
         _command_check("mypy", root, which),
@@ -213,66 +231,37 @@ def collect_report(
             lockfile,
             "services/api/uv.lock is present." if lockfile else "services/api/uv.lock is missing.",
         ),
-        _check_python_environment(root),
+        python_check(root),
     )
-
-    dev_target = _database_target(configured.get("DATABASE_URL"))
-    test_target = _database_target(configured.get("TEST_DATABASE_URL"))
-    test_name_ok = test_target is not None and test_target.database.endswith("_test")
-    distinct = (
-        dev_target is not None
-        and test_target is not None
-        and (dev_target.host, dev_target.port, dev_target.database)
-        != (test_target.host, test_target.port, test_target.database)
-    )
-    tier2 = (
-        Check(
-            "Dedicated test database",
-            test_name_ok and distinct,
-            "TEST_DATABASE_URL names a distinct database ending in _test."
-            if test_name_ok and distinct
-            else "TEST_DATABASE_URL must name a database ending in _test and differ "
-            "from DATABASE_URL.",
-        ),
-        tcp_probe("Development database", dev_target),
-        tcp_probe("Test database", test_target),
-    )
+    tier2 = (tcp_probe(_database_target(configured.get("DATABASE_URL"))),)
     return DoctorReport(tier1_checks=tier1, tier2_checks=tier2)
 
 
 def render_report(report: DoctorReport) -> str:
-    lines = ["Cortex verification readiness", ""]
-    for title, ready, checks in (
-        (
-            "Tier 1 — lint, format-check, typecheck, unit tests",
-            report.tier1_ready,
-            report.tier1_checks,
-        ),
-        (
-            "Tier 2 — API/integration tests, openapi-check, make verify",
-            report.tier2_ready,
-            report.tier2_checks,
-        ),
-    ):
-        lines.append(f"{title}: {'READY' if ready else 'NOT READY'}")
-        for check in checks:
-            lines.append(f"  [{'OK' if check.ready else 'MISSING'}] {check.name}: {check.detail}")
-        lines.append("")
-    lines.append(
-        "Note: Tier 2 checks TCP reachability only; migrations and test behavior are verified "
-        "by the actual commands/CI."
-    )
-    highest_tier = "2" if report.tier2_ready else "1" if report.tier1_ready else "none"
-    lines.append(f"Highest ready tier: {highest_tier}")
+    """Render one diagnostic line per prerequisite and the required final line."""
+    lines: list[str] = []
+    for check in (*report.tier1_checks, *report.tier2_checks):
+        status = "READY" if check.ready else "NOT READY"
+        lines.append(f"[{status}] {check.name}: {check.detail}")
+    highest = "none" if report.highest_tier == 0 else str(report.highest_tier)
+    lines.append(f"Highest ready tier: {highest}")
     return "\n".join(lines)
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check local verification prerequisites.")
+    parser.add_argument(
+        "--require-tier",
+        type=int,
+        choices=(0, 1, 2),
+        default=0,
+        metavar="N",
+        help="exit 2 unless the highest ready tier is at least N (default: 0)",
+    )
+    arguments = parser.parse_args(argv)
     report = collect_report()
     print(render_report(report))
-    # A doctor run is diagnostic: missing tools are reported, not an error in
-    # the doctor's own execution. CI gates still fail on their real checks.
-    return 0
+    return 0 if report.highest_tier >= arguments.require_tier else 2
 
 
 if __name__ == "__main__":
