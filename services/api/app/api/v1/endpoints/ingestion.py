@@ -86,6 +86,10 @@ def preview_import(
     upload = ingestion_service.UploadedFile(
         filename=file.filename or "", content_type=file.content_type, data=data
     )
+    # Reject workbooks at the HTTP boundary before they can reach any parser.
+    # Oversized input keeps the established 413 response from the service.
+    if len(data) <= limits.max_upload_bytes:
+        ingestion_service.reject_suspended_workbook_upload(upload)
     result = ingestion_service.preview_import(
         session,
         workspace.workspace_id,

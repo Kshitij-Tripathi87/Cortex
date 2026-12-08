@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **Owner:** project owner
-**Lead sign-off:** delegated under D-023; see decision log for ratification state
+**Lead sign-off:** recorded under D-023
 **Related:** `docs/decisions/decision-log.md`,
 `docs/decisions/agents-md-redline.md`
 **Gate state:** **NOT PASSED**
@@ -30,29 +30,31 @@ is green on the pull request.
 | Track | Content | May start coding when |
 |---|---|---|
 | **F: foundation** | Authentication and roles, append-only audit log, `staging` schema, actuals events, matching and unmatched queue | C1–C3, C4's policy-file-schema portion, C10 and P9 (`make doctor`) are `PASS` |
-| **G: governed agents** | `intelligence` and `gateway` schemas, findings, gateway, agent boundary, LangGraph supervisor and four agents, ERP adapters | All C items, all S items, and P1–P3 and P7–P10 are `PASS` |
+| **G1: governed agents, dry-run** | Findings engine, gateway state machine (execution disabled), agent boundary and LangGraph supervisor with four agents on the fake model, document generation in dry-run, ERP adapters in dry-run | All C items, S1, S2, S3, S6, P1, P2 and P9 are `PASS` |
+| **G2: live execution** | Live ERP write-back (Odoo, and any ERP whose sandbox is confirmed), a real customer model through the provider interface, real customer data | Every item in section 4 is `PASS` |
 
 Track G depends on Track F because the gateway cannot record who approved an
 action without authentication, roles and the audit log.
 
-### Sequencing and bootstrap work
+### Sequencing and gate-enabling code
 
-P1–P3 and P7–P10 include implementation or verification work, yet the Track G
-row makes them entry conditions. The owner should confirm which are authorized
-bootstrap tasks after the contract/security gates and which are Track G exit
-criteria. Until that is explicit, implementation is limited to independently
-allowed v0.1 hardening and the explicitly required P9 `make doctor` bootstrap;
-no agent-boundary, gateway, ERP feature or new-schema migration work starts.
+Several gate items are themselves code (S1–S9, P1, P2, P5, P6, P7–P10).
+Each may be built once the contract items it depends on are signed. Code that
+exercises the agent boundary waits for G1, and anything with an external side
+effect waits for G2. The gateway kill switch (R3) remains off until G2; G1
+can produce dry-run output only.
 
 ## 3. Allowed before the gate
 
-Documents only: contracts, ADRs, task cards, test plans and threat notes. No
-code in the agent boundary, no new dependency, and no migration for
-`intelligence` or `gateway` before the applicable gate. Hardening of existing
-v0.1 code and the XLSX suspension are not blocked by this gate. P9 is being
-implemented as an explicit Track F prerequisite; it does not authorize other
-Track F feature work before C1–C3, C4's policy-file-schema portion and C10
-pass.
+Documents may be written until the contract items a piece of work depends on
+are signed. Hardening of existing v0.1 code and the XLSX suspension are not
+blocked by this gate.
+
+**Gate-enabling code.** Several gate items are themselves code (S1–S9, P1,
+P2, P5, P6, P7–P10). Each may be built once the contract items it depends on
+are signed. Code that exercises the agent boundary waits for G1, and anything
+with an external side effect waits for G2. The gateway kill switch (R3) is off
+until G2, so G1 can only produce dry-run output.
 
 ## 4. Gate items
 
@@ -91,7 +93,7 @@ pass.
 |---|---|---|---|
 | P1 | Migrations for `staging`, `intelligence` and `gateway` in one stream, reviewed by hand | Review note | NOT STARTED |
 | P2 | Model provider interface and a deterministic fake model, with contract tests | Test-run output | NOT STARTED |
-| P3 | XLSX suspension confirmed in code, docs and tests | Test-run output | NOT STARTED |
+| P3 | XLSX suspension confirmed in code, docs and tests | In progress: upload/service guard, README and known-limitations updates, and API/unit tests are in the working tree. `python3 -m compileall` and `git diff --check` passed. `make test-api` could not run because `uv` is unavailable; Tier 2 evidence and green PR CI are still required | IN PROGRESS |
 | P4 | `make verify` green on `main` | Exact command output | NOT STARTED |
 | P5 | Odoo sandbox in Docker; adapter contract tests pass; dry-run works for the other three ERPs | Test-run output | NOT STARTED |
 | P6 | Actuals events and staging import path, with unmatched queue and match-rate report | Test-run output | NOT STARTED |
@@ -104,22 +106,17 @@ pass.
 
 | ID | Item | Evidence | Status |
 |---|---|---|---|
-| R1 | Lead sign-off recorded | Sign-off block below | NOT STARTED |
+| R1 | Lead sign-off recorded | D-023, as recorded in `docs/decisions/decision-log.md` and confirmed by the owner-provided gate update | PASS |
 | R2 | Open items O-01 to O-12 resolved or explicitly deferred | Decision log | NOT STARTED |
 | R3 | Kill switch: gateway execution is disabled by default and requires an explicit setting; dry-run only until enabled | Test-run output | NOT STARTED |
 | R4 | Every task card states its required verification tier | Task cards | NOT STARTED |
 
-## 5. Proposed checkpoints
+## 5. Delivery schedule
 
-These are proposals, to be replaced by the ratified 40-day schedule.
-
-| Date | Expectation |
-|---|---|
-| 2026-12-14 | ERP sandbox status known for SAP, Dynamics 365 and Oracle (O-06); C1 done; C2 and `make doctor` (P9) in progress |
-| 2026-12-21 | C3 to C10 signed |
-| 2027-01-03 | S1 to S7 `PASS`; Track F code complete |
-| 2027-01-10 | Agents run end to end in dry-run on the fake model |
-| 2027-01-17 | Secure local pilot |
+The 40-calendar-day delivery plan, task dependencies, windows, decision points
+and working agreement are recorded in
+[`40-day-schedule.md`](40-day-schedule.md). That schedule supersedes the
+checkpoint proposals previously listed here.
 
 ## 6. If the gate does not pass
 
@@ -150,12 +147,15 @@ through C9 remain `NOT STARTED` until the differences are reviewed, resolved,
 and recorded as updated or superseded contracts. The existing contracts have
 not been rewritten as part of this update.
 
-The current repository also accepts XLSX uploads:
-`services/api/app/ingestion/readers.py` contains the XLSX reader and
-`docs/engineering/known-limitations.md` documents its resource limits. P3 is
-not satisfied by the current implementation. The XLSX suspension requires
-coordinated changes to runtime behavior, tests, README, known limitations,
-make targets and scripts that mention XLSX.
+The upload endpoint now rejects `.xlsx` filenames and workbook signatures
+before a reader runs; `make seed` uses the same service path and inherits the
+suspension. The H-05 implementation, tests, README and known-limitations
+changes are in the working tree, but API tests could not run locally because
+`uv` is unavailable, so P3 remains `IN PROGRESS` pending Tier 2 evidence and
+green PR CI. The local `scripts/compare_workbooks.py` utility calls the XLSX
+reader directly and is not an upload route; it remains outside the suspension
+and must not be used on untrusted/customer workbooks. Its separate
+reader-safety path requires follow-up before pilot use.
 
 ## 8. Historical gate record (2026-11-20)
 
@@ -178,5 +178,5 @@ P3 tracks the current implementation change.
 
 | Role | Name | Date | Decision |
 |---|---|---|---|
-| Lead (delegated, D-023) | Claude | — | Proposed; pending owner ratification |
-| Project owner | — | — | NOT STARTED |
+| Lead (delegated, D-023) | Claude | 2026-12-08 | Signed; see D-023 |
+| Project owner | Project owner | 2026-12-08 | Owner-provided gate update |

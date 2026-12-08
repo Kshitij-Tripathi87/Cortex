@@ -26,6 +26,7 @@ import hashlib
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 from typing import Any
 from uuid import UUID
 
@@ -136,6 +137,23 @@ class UploadedFile:
     filename: str
     content_type: str | None
     data: bytes
+
+
+_WORKBOOK_SIGNATURES = (
+    b"PK\x03\x04",  # OOXML workbooks are ZIP archives.
+    b"PK\x05\x06",
+    b"PK\x07\x08",
+    b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",  # Legacy OLE workbooks.
+)
+_SUSPENDED_WORKBOOK_MESSAGE = "Workbook uploads are suspended. Export the data as CSV."
+
+
+def reject_suspended_workbook_upload(upload: UploadedFile) -> None:
+    """Reject workbook names or signatures without opening or parsing the file."""
+    filename = upload.filename.replace("\\", "/")
+    extension = PurePosixPath(filename).suffix.lower()
+    if extension == ".xlsx" or upload.data.startswith(_WORKBOOK_SIGNATURES):
+        raise UnsupportedFileError(_SUSPENDED_WORKBOOK_MESSAGE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -500,6 +518,8 @@ def preview_import(
     if len(upload.data) > limits.max_upload_bytes:
         megabytes = limits.max_upload_bytes // (1024 * 1024)
         raise FileTooLargeError(f"The file is larger than {megabytes} MB. Split it.")
+
+    reject_suspended_workbook_upload(upload)
 
     # File problems are reported before any database work, and leave no batch.
     sheet = _parse(upload, sheet_name, limits)

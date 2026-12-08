@@ -23,10 +23,11 @@ on, an earlier Cortex Nexus codebase.
   record belongs to a workspace and every query is scoped to it.
 - **History that is never rewritten.** A changed planned date or a changed
   supplier commitment is a new version; the earlier ones stay.
-- **Imports in two steps.** `preview` reads a CSV or XLSX file, validates
-  every row and writes only a ledger of the source rows. `commit` writes the
-  valid rows in one transaction, or nothing. Sending the same file or the same
-  commit again changes nothing.
+- **Imports in two steps.** `preview` accepts CSV (UTF-8, comma-separated),
+  validates every row and writes only a ledger of the source rows. XLSX uploads
+  are suspended under D-018 until a resource-isolated reader is accepted by an
+  ADR; export workbooks as CSV. `commit` writes valid rows in one transaction,
+  or nothing. Sending the same file or the same commit again changes nothing.
 - **Provenance.** Each source row is linked to the record it produced, and
   each version names the source row that introduced it.
 - **The World State**: counts, records, current and earlier versions, and
@@ -146,11 +147,12 @@ ways, one at a time, and expects a failing test each time
 (`docs/engineering/test-strategy.md`). It edits source files while it runs
 and puts each one back; run it on a clean working tree.
 
-`scripts/compare_workbooks.py <directory>` is for workbooks from real
-sources. It reads every `.xlsx` file in a directory with the service's
-reader and compares each worksheet, cell by cell, with an independent
-reading. It imports nothing and needs no database. Run it over the first
-files a source system delivers, before importing them.
+`scripts/compare_workbooks.py` is a legacy developer utility that reads
+`.xlsx` files directly through the workbook reader and bypasses the upload
+route. It is disabled unless `CORTEX_ALLOW_UNSAFE_WORKBOOK_TOOLS=1` is set;
+even then it prints a warning because the reader is not resource-isolated.
+Use it only on workbooks you created yourself, never on customer or untrusted
+files. No Makefile target enables the opt-in.
 
 ## Commands
 
