@@ -55,7 +55,8 @@ jobs:
 
       - name: Install the locked dependencies
         run: |
-          make setup
+          set -o pipefail
+          make setup 2>&1 | tee artifacts/tmp/ci-install.txt
           # A lockfile that is out of date fails the install above; this fails
           # if the install changed it.
           git diff --exit-code -- services/api/uv.lock
