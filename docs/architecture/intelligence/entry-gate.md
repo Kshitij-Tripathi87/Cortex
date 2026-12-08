@@ -1,108 +1,178 @@
-# Entry gate of the Procurement Intelligence Engine
+# v0.2 entry gate: governed procurement intelligence
 
-The plan (`../procurement-intelligence-engine-plan.md`, §0.2) blocks every
-line of engine code until six conditions hold. This is the record of where
-each stands. It is rewritten when one of them changes.
+**Draft date:** 2026-12-08
+**Owner:** project owner
+**Lead sign-off:** delegated under D-023; pending owner ratification
+**Related:** `docs/decisions/decision-log.md`,
+`docs/decisions/agents-md-redline.md`
+**Gate state:** **NOT PASSED**
 
-**State on 2026-11-20: NOT PASSED.** Work on this phase is limited to the
-documents of this folder (tasks T-A-01 to T-A-03).
+If a prior version of this file exists, reconcile it with this draft before
+ratification. The existing 2026-11-20 gate record is summarized at the end of
+this document as historical evidence; it does not establish the status of
+this new two-track gate.
 
-## The six conditions
+## 1. Purpose
 
-| # | Condition (plan §0.2) | State | Evidence |
+v0.2 is gated. This document lists what must be true before code is written,
+and what evidence proves it. No item is marked `PASS` from reading code or
+from creating a file alone: an item passes only with the commands run and
+their results (see `AGENTS.md`, rule 12).
+
+Status words: `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, `PASS`, `DEFERRED`.
+
+## 2. Two tracks
+
+| Track | Content | May start coding when |
+|---|---|---|
+| **F: foundation** | Authentication and roles, append-only audit log, `staging` schema, actuals events, matching and unmatched queue | C1–C3, the policy-file-schema portion of C4, and C10 are `PASS` |
+| **G: governed agents** | `intelligence` and `gateway` schemas, findings, gateway, agent boundary, LangGraph supervisor and four agents, ERP adapters | All C items, all S items, and P1–P3 are `PASS` |
+
+Track G depends on Track F because the gateway cannot record who approved an
+action without authentication, roles and the audit log. Work in either track
+remains subject to the current `AGENTS.md`, the approved contracts and the
+XLSX suspension (P3).
+
+### Sequencing issue requiring owner resolution
+
+As currently drafted, the Track G start condition includes P1–P3, but P1
+requires implementing migrations for `intelligence` and `gateway`, P2
+requires implementing the provider interface and fake model, and P3 requires
+an implementation change to suspend XLSX. These appear to be implementation
+and verification tasks that would otherwise be blocked by the Track G gate.
+Before ratification, the owner must confirm whether P1–P3 are (a) authorized
+platform prerequisite work after the C and S contract/security gates, or (b)
+exit criteria for a later Track G milestone rather than entry criteria. No
+agent-boundary, gateway or ERP feature code should start until that sequence
+is resolved. This preserves the decision log's intended governance without
+silently turning a verification item into permission to code.
+
+## 3. Allowed before the gate
+
+Documents only: contracts, ADRs, task cards, test plans and threat notes. No
+code in the agent boundary, no new dependency, and no migration for
+`intelligence` or `gateway` before the applicable gate. Hardening existing
+v0.1 code and the XLSX suspension are not blocked by this gate, subject to
+normal ownership and contract rules.
+
+## 4. Gate items
+
+### Contracts (C)
+
+| ID | Item | Evidence | Status |
 |---|---|---|---|
-| 1 | PR #28 has an independent human review by someone other than its author | **Not met** | PR #28 is open at `5e2def7` with no review. An automatic code review did not run: the service answered on the pull request that its usage limit was reached. An agent review exists (below); it is not a human review |
-| 2 | Every review finding is resolved, or accepted by the lead with a reason | **Not met** | The agent review has four blocking findings and four more to settle. None is resolved |
-| 3 | PR #28 is merged and `main` is green after the merge | **Not met** | Not merged. `main` itself is green at `3fe1d1c` (CI run #279, both jobs) |
-| 4 | The release-gate items of PR #28 are signed off or carried as accepted limitations | **Not met** | Its body lists four open items. One of them, the re-measurement, is done (below) |
-| 5 | The lead confirms the baseline commit for the implementation branch | **Not met** | To be given once 3 holds |
-| 6 | The plan is checked against the merged models and schemas | **Done, awaiting sign-off** | `canonical-input-mapping.md`. PR #28 changes none of the inputs, so the check holds before and after its merge |
+| C1 | Decision log approved and committed by the owner | Commit hash | NOT STARTED |
+| C2 | `AGENTS.md` amendments merged | Commit hash and diff | NOT STARTED |
+| C3 | `domain-model.md` updated: actuals events, staging, unmatched queue and aliases, findings, policy snapshots, gateway tables | Document diff, reviewed | NOT STARTED |
+| C4 | Policy and finding contract signed: four finding types, fields, policy-file schema, snapshot rules | Signed document | NOT STARTED |
+| C5 | Action catalog signed: two actions with payload schemas, risk class, approver role, dry-run output, compensation step | Signed document | NOT STARTED |
+| C6 | Gateway spec: states (proposed, pending approval, approved, executing, executed, failed, compensated, rejected, expired), idempotency, audit record, expiry | Signed document | NOT STARTED |
+| C7 | Agent-boundary ADR: path, LangGraph usage, supervisor graph and four agents, checkpoint storage in PostgreSQL, model provider interface, trigger catalog; no vector store, queue or cache | ADR merged | NOT STARTED |
+| C8 | ERP adapter contract: interface, Odoo mapping, mapping specs for SAP, Dynamics 365 and Oracle | Signed document | NOT STARTED |
+| C9 | Threat model: prompt injection, data exfiltration, privilege escalation, replay, stale approval | Document reviewed | NOT STARTED |
+| C10 | Role-to-permission matrix for admin, procurement manager, project manager and the agent service principal | Signed document | NOT STARTED |
 
-The plan also says: do not merge PR #28 as part of this work, and do not
-branch engine work from its unmerged head. Neither was done. This branch
-starts from `main`.
+### Security (S)
 
-## The baseline
+| ID | Item | Evidence | Status |
+|---|---|---|---|
+| S1 | OIDC login works against Keycloak; token validation fails closed; the local stub is reachable only in tests | Test run output | NOT STARTED |
+| S2 | Roles enforced per the matrix, including the rule that the agent principal cannot approve | Permission-test output | NOT STARTED |
+| S3 | Audit log is append-only: update and delete are rejected at database level | Tests against the database | NOT STARTED |
+| S4 | Secrets come from the OS keychain or environment; none in the repo | Secret-scan output | NOT STARTED |
+| S5 | Encrypted database volume verified on the pilot machine | Written verification | NOT STARTED |
+| S6 | Workspace-scoping tests cover every new table | Test-run output | NOT STARTED |
+| S7 | Invariant 10 tests cover responses, logs, prompts and checkpoints | Test-run output | NOT STARTED |
 
-| | |
+### Platform (P)
+
+| ID | Item | Evidence | Status |
+|---|---|---|---|
+| P1 | Migrations for `staging`, `intelligence` and `gateway` in one stream, reviewed by hand | Review note | NOT STARTED |
+| P2 | Model provider interface and a deterministic fake model, with contract tests | Test-run output | NOT STARTED |
+| P3 | XLSX suspension confirmed in code, docs and tests | Test-run output | NOT STARTED |
+| P4 | `make verify` green on `main` | Exact command output and commit | NOT STARTED |
+| P5 | Odoo sandbox in Docker; adapter contract tests pass; dry-run works for the other three ERPs | Test-run output | NOT STARTED |
+| P6 | Actuals events and staging import path, with unmatched queue and match-rate report | Test-run output | NOT STARTED |
+
+### Process (R)
+
+| ID | Item | Evidence | Status |
+|---|---|---|---|
+| R1 | Lead sign-off recorded | Sign-off block below | NOT STARTED |
+| R2 | Open items O-01 to O-12 resolved or explicitly deferred | Decision log | NOT STARTED |
+| R3 | Kill switch: gateway execution is disabled by default and requires an explicit setting; dry-run only until enabled | Test-run output | NOT STARTED |
+
+## 5. Proposed checkpoints
+
+These are proposals, not completed commitments. Replace them with the
+ratified 40-day schedule.
+
+| Date | Expectation |
 |---|---|
-| `main` | `3fe1d1c53daaeb487a492b7037c43dc1bc305c86`: the v0.1 merge `2bb2809` plus the plan. No code differs between the two |
-| Checks on `main`, repeated here | Ruff lint and format, mypy strict and the OpenAPI snapshot pass; 414 unit, 238 API and 134 integration tests pass (Python 3.12.16, PostgreSQL 16.2) |
-| CI on `main` | Run #279: both jobs passed |
+| 2026-12-14 | ERP sandbox status known for SAP, Dynamics 365 and Oracle (O-06); C1 and C2 done |
+| 2026-12-21 | C3 to C10 signed |
+| 2027-01-03 | S1 to S7 `PASS`; Track F code complete |
+| 2027-01-10 | Agents run end to end in dry-run on the fake model |
+| 2027-01-17 | Secure local pilot |
 
-## PR #28 as it stands
+## 6. If the gate does not pass
 
-"Harden XLSX imports and bound concurrent ingestion", branch
-`fix/xlsx-resource-guards`, head `5e2def7c7bfc04405e2b59698eed39eee03cdf6f`,
-63 commits, 20 files, based on `2bb2809`.
+The cut line in decision D-019 applies. In order: XLSX isolation, narrative
+docs and CLI polish slip first; then the number of agents and actions shrinks;
+live ERP write-back falls back to dry-run. Contracts, authentication, roles,
+audit, gateway and approvals do not slip. A track with any required item
+`BLOCKED` writes no code for that track. The sequencing issue in §2 must be
+resolved before the gate's entry conditions are treated as executable policy.
 
-**What it states is true.** Repeated at its head on a second machine: lint,
-format, mypy and the OpenAPI snapshot pass; 428 unit, 238 API and 134
-integration tests pass; `scripts/defect_detection.py` detects 43 of 43 with a
-baseline of 380 tests.
+## 7. Repository reconciliation (2026-12-08)
 
-**What a green run does not show.** The agent review read crafted workbooks
-with the reader of `main` and with the reader of the PR, one process per
-reading, with the limits of the default configuration. "read" means that the
-import of the `Projects` worksheet succeeded.
+The planning session initially stated that `docs/architecture/` had not been
+read and that the plan/contracts might not exist. Inspection of this checkout
+confirmed that the following files do exist:
 
-| Upload | The workbook holds | `main` | PR #28 |
+- `docs/architecture/procurement-intelligence-engine-plan.md`
+- `docs/architecture/intelligence/README.md`
+- `docs/architecture/intelligence/canonical-input-mapping.md`
+- `docs/architecture/intelligence/entry-gate.md` (the prior gate)
+- `docs/architecture/intelligence/finding-contract.md`
+- `docs/architecture/intelligence/policy-v1.md`
+- `docs/architecture/intelligence/task-cards.md`
+
+The existing plan and contracts specify five deterministic findings and a
+read-only engine, and explicitly exclude agents, write-back, a gateway and ERP
+integrations. D-006 through D-016 describe a materially different scope. C3
+through C9 therefore remain `NOT STARTED` until the differences are reviewed,
+resolved, and recorded as updated or superseded contracts. The files were not
+rewritten as part of this gate draft.
+
+The current repository also accepts XLSX uploads: `services/api/app/ingestion/readers.py`
+contains the XLSX reader and `docs/engineering/known-limitations.md` documents
+its resource limits. P3 is not satisfied by the current implementation. The
+XLSX suspension requires coordinated changes to runtime behavior, tests,
+README, known limitations, make targets and scripts that mention XLSX.
+
+## 8. Historical gate record (2026-11-20)
+
+The previous version of this file recorded a six-condition gate for PR #28,
+which attempted to harden XLSX imports. It documented an independent agent
+review with four blocking findings and four additional findings, including
+workbook resource-limit regressions; it required a human review, resolution or
+acceptance of findings, merge, green `main`, release-gate sign-off, a named
+baseline and a model/schema reconciliation. It explicitly said not to merge
+PR #28 as part of that work or branch from its unmerged head.
+
+That record also compared crafted XLSX cases against the then-current `main`
+and PR #28 readers, and documented protections lost by the PR. Its measured
+results and PR states are historical, not assertions about the repository or
+GitHub state on 2026-12-08. The old record's practical concern remains
+relevant: accepting XLSX requires weighing every workbook part before parsing
+and resource isolation. Decision D-018 now suspends XLSX until an isolated
+reader is available; P3 tracks the current implementation change.
+
+## 9. Sign-off
+
+| Role | Name | Date | Decision |
 |---|---|---|---|
-| 2.7 MB | A hidden worksheet whose root element has 1.2 million attributes | refused, 0.01 s, 85 MB | read, 3.3 s, 416 MB |
-| 22 kB | A hidden worksheet nested 3 million elements deep | refused, 0.00 s, 80 MB | read, 7.9 s, 978 MB |
-| 332 kB | 8 million shared strings in a part named `xl/strings.xml` | refused, 4.2 s, 80 MB | read, 80.1 s, 815 MB |
-| 2.6 MB | The workbook part under another name, with 1 million defined names | refused, 0.35 s, 82 MB | read, 15.7 s, 782 MB |
-| 17 kB | `docProps/core.xml` with 4 million elements | refused, 0.15 s, 80 MB | read, 7.5 s, 463 MB |
-| 1.5 kB | Rows numbered 1, 2, 2, 3 under a root element that is not `<worksheet>` | refused | read, one row missing, no warning |
-| 93 kB | 2.2 million shared strings in `xl/sharedStrings.xml` | read, 55.9 s, 335 MB | refused, 0.5 s, 80 MB |
-
-The last row is the improvement the PR was written for, and it holds. The
-others are protections of `main` that the PR loses:
-
-1. It opens the workbook before it weighs the worksheets, and it never weighs
-   a worksheet that is not imported. The library parses every worksheet when
-   it opens a workbook.
-2. It looks for the parts to weigh under fixed file names. The library finds
-   them through `[Content_Types].xml`, under any name, and it also reads the
-   document properties.
-3. It checks the numbering of rows only under a root element named
-   `worksheet`. The library reads rows under any root.
-4. The tests and the deliberate defects that would have failed were changed
-   to fit: one of the new deliberate defects treats the weighing of
-   unselected worksheets as the defect.
-
-Further findings to settle: the limit of 250,000 shared strings refuses an
-ordinary worksheet of 10,000 rows and 30 text columns, which is inside the
-documented limits; a workbook with one worksheet of data and empty ones
-beside it now needs `sheet_name`; one client that opens an upload and stays
-silent blocks every other import; and three points of documentation.
-
-**The open item "re-measure" of the PR is closed by the same readings.** With
-one load instead of two, a workbook of 10,000 rows and 20 columns is read in
-4.2 s at 115 MB (`main`: 6.7 s, 124 MB), and one of 10,000 rows and 100
-columns with ten text columns in 13.8 s at 170 MB (`main`: 20.8 s, 179 MB).
-The reader alone, one reading each.
-
-The review, with the files, the figures and the scripts to repeat them, is a
-comment on the pull request:
-<https://github.com/Kshitij-Tripathi87/Cortex/pull/28#issuecomment-7036510094>.
-It was written by a coding agent that did not write PR #28 and that built
-the reader the PR changes. It does not satisfy condition 1.
-
-**PR #27** ("Harden XLSX ingestion resource limits and reader isolation",
-`fix/xlsx-resource-admission`) is an earlier attempt at the same work. It is
-still open and its checks fail. It is not part of the gate; the lead may want
-to close it.
-
-## What passes the gate
-
-1. PR #28 is corrected, or replaced, so that the library cannot reach a part
-   that was not weighed; the findings are resolved or accepted in writing.
-2. A person who did not write it reviews it.
-3. It is merged, and CI on `main` is green.
-4. The lead names the commit of `main` to build on.
-5. The lead signs `policy-v1.md` and freezes `finding-contract.md`.
-
-Nothing in this folder depends on the code of PR #28. If its correction
-touches a model, a migration or the ingestion ledger, `canonical-input-mapping.md`
-is checked again before the first task after the gate.
+| Lead (delegated, D-023) | Claude | — | Proposed; pending owner ratification |
+| Project owner | — | — | NOT STARTED |
