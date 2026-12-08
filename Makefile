@@ -10,12 +10,15 @@ PORT ?= 8000
 RESET_PHRASE := destroy-local-nexus-data
 
 .DEFAULT_GOAL := help
-.PHONY: help setup db-up db-down db-reset db-wait migrate migration-check lint format-check \
+.PHONY: help doctor setup db-up db-down db-reset db-wait migrate migration-check lint format-check \
 	format typecheck test-unit test-api test-integration test coverage run seed smoke \
 	openapi openapi-check verify e2e
 
 help: ## List the supported targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-18s %s\n", $$1, $$2}'
+
+doctor: ## Report whether Tier 1 or Tier 2 verification prerequisites are ready
+	python3 scripts/doctor.py
 
 setup: ## Install the locked dependencies (fails if uv.lock is out of date)
 	cd $(API_DIR) && uv sync --frozen

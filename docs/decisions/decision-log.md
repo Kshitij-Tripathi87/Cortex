@@ -9,9 +9,9 @@ Status words: `Approved`, `Proposed`, `Open`, `Superseded`.
 
 These decisions were made in a planning session between the project owner and
 Claude. Under D-023, Claude acted as lead for approving changes to
-`AGENTS.md` and the contracts. This log is not binding until the project owner
-ratifies it by committing it. It does not replace the sprint playbook: where
-the two disagree, raise it with the owner (see `AGENTS.md`).
+`AGENTS.md` and the contracts. The owner ratified this log by requesting and merging PR #38; merge commit
+`8a185214bf38edf47b2ba36f2c4c8dabc10856fe`. It does not replace the sprint
+playbook: where the two disagree, raise it with the owner (see `AGENTS.md`).
 
 The original planning-session review covered only `README.md` and
 `AGENTS.md`; claims about other files were assumptions. **Repository-path
@@ -49,7 +49,13 @@ planning-document draft.
 | D-020 | **Models:** customer-provided keys or models in the customer's cloud. A model provider interface, and a deterministic fake model for development and tests. Zero budget, and no model is available while building. | Supports tests and development without a live provider. | Approved |
 | D-021 | **Data protection on the pilot machine:** encrypted database volume; secrets from the OS keychain or environment; no secrets in the repo. Real customer data only after the security items in the entry gate pass. Invariant 10 applies. | Owner's choice. | Approved |
 | D-022 | **Execution:** agent-neutral task cards in the `AGENTS.md` format, with a thin prompt wrapper per coding tool. The tool mix is undecided. A mix of tools is expected. | Keeps task definitions tool-neutral. | Approved |
-| D-023 | **Lead delegation:** Claude acts as lead for approving changes to `AGENTS.md` and the contracts. The owner remains accountable and ratifies by committing this log. | Owner's instruction. | Approved, pending ratification |
+| D-023 | **Lead delegation:** Claude acts as lead for approving changes to `AGENTS.md` and the contracts. The owner remains accountable and ratifies by committing this log. | Owner's instruction. | Approved; ratified by merge commit `8a185214bf38edf47b2ba36f2c4c8dabc10856fe` |
+| D-032 | **Verification tiers:** Tier 1 is lint, format-check, typecheck and unit tests. Tier 2 is database-backed API/integration tests, `openapi-check` and `make verify`. A task passes only for tiers it ran; Tier 2 items remain `IN PROGRESS` until GitHub Actions CI is green on the pull request. | Makes verification claims explicit and prevents partial local checks from being reported as a full pass. | Approved; provided in the owner’s 2026-12-08 gate update |
+
+**Decision-log reconciliation:** The supplied gate references D-032, now recorded
+above. D-024 through D-031 were not included in the decision-log material in
+this checkout; reconcile those IDs with the owner before treating this as a
+complete numbered decision history.
 
 ## Risk register
 
