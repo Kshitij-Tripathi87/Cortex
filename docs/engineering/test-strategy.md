@@ -3,6 +3,11 @@
 The suite proves behaviour, not coverage. A test passes when it shows a
 specific assertion of the contracts, not when a route answers 200.
 
+CI measures coverage across the full suite and enforces a floor set to the
+measured percentage rounded down to a whole number; the 95% value is the
+ratchet goal, not the current floor. Raise the floor in steps to 95% by
+2027-01-17. New gated code meets 95% coverage from the start.
+
 ## Levels
 
 | Level | Location | Needs | What it proves |

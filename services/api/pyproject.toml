@@ -17,12 +17,10 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["app"]
+[tool.uv]
+# The service is run from its checkout; deployment builds a container from it.
+# Do not build or install a wheel whose source-tree resources would be missing.
+package = false
 
 [dependency-groups]
 dev = [
@@ -57,7 +55,6 @@ source = ["app"]
 branch = true
 
 [tool.coverage.report]
-# The measured floor of the suite, not an ambition: coverage was 97% of
-# statements and branches when it was last read (docs/engineering/
-# known-limitations.md, V-06). `make coverage` fails below this.
+# Set to the measured CI coverage rounded down to a whole percent. The
+# ratchet goal is 95%; the floor is updated from the first PR coverage run.
 fail_under = 95

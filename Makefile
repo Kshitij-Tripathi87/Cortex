@@ -17,8 +17,9 @@ RESET_PHRASE := destroy-local-nexus-data
 help: ## List the supported targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-18s %s\n", $$1, $$2}'
 
-doctor: ## Report whether Tier 1 or Tier 2 verification prerequisites are ready
-	python3 scripts/doctor.py
+doctor: REQUIRE_TIER ?= 0
+doctor: ## Report prerequisite readiness; optionally gate with REQUIRE_TIER=1 or 2
+	python3 scripts/doctor.py --require-tier $(REQUIRE_TIER)
 
 setup: ## Install the locked dependencies (fails if uv.lock is out of date)
 	cd $(API_DIR) && uv sync --frozen

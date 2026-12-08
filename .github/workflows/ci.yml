@@ -93,6 +93,9 @@ jobs:
       - name: Integration tests on the test database
         run: make test-integration | tee artifacts/tmp/ci-test-integration.txt
 
+      - name: Coverage (full suite and enforced floor)
+        run: make coverage | tee artifacts/tmp/ci-coverage.txt
+
       - name: OpenAPI document is up to date
         run: make openapi-check
 

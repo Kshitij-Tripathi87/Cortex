@@ -97,7 +97,7 @@ pass.
 | P6 | Actuals events and staging import path, with unmatched queue and match-rate report | Test-run output | NOT STARTED |
 | P7 | CI runs coverage and enforces the measured floor, with the ratchet toward 95% | CI output | NOT STARTED |
 | P8 | Source-only packaging: wheel configuration removed, README states deployment builds a container from the checkout | Diff and README | NOT STARTED |
-| P9 | `make doctor` exists and reports the supported verification tier | Command output on two environments | IN PROGRESS |
+| P9 | `make doctor` reports prerequisite readiness and the supported verification tier | H-01 report: command output from a minimal PATH and a PATH with uv present; Tier 1 remains unverified here | IN PROGRESS |
 | P10 | GitHub Actions CI is the merge gate and runs Tier 2 | Workflow run | NOT STARTED |
 
 ### Process (R)
