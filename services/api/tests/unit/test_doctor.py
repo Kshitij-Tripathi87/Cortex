@@ -79,9 +79,7 @@ def test_incomplete_database_prerequisites_leave_tier_one_available(
     assert "password" not in rendered
 
 
-def test_missing_uv_reports_no_ready_tier(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_missing_uv_reports_no_ready_tier(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _project_with_lockfile(tmp_path)
     monkeypatch.setattr(doctor, "_check_python_environment", _ready_python)
 

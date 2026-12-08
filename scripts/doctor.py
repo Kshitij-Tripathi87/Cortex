@@ -154,9 +154,7 @@ def _tcp_check(label: str, target: DatabaseTarget | None) -> Check:
             "Database URL is missing or invalid; check .env.example and .env.",
         )
     try:
-        with socket.create_connection(
-            (target.host, target.port), timeout=PROBE_TIMEOUT_SECONDS
-        ):
+        with socket.create_connection((target.host, target.port), timeout=PROBE_TIMEOUT_SECONDS):
             pass
     except OSError:
         return Check(
