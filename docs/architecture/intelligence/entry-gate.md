@@ -31,7 +31,8 @@ is green on the pull request.
 |---|---|---|
 | **F: foundation** | Authentication and roles, append-only audit log, `staging` schema, actuals events, matching and unmatched queue | C1–C3, C4's policy-file-schema portion, C10 and P9 (`make doctor`) are `PASS` |
 | **G1: governed agents, dry-run** | Findings engine, gateway state machine (execution disabled), agent boundary and LangGraph supervisor with four agents on the fake model, document generation in dry-run, ERP adapters in dry-run | All C items, S1, S2, S3, S6, P1, P2 and P9 are `PASS` |
-| **G2: live execution** | Live ERP write-back (Odoo, and any ERP whose sandbox is confirmed), a real customer model through the provider interface, real customer data | Every item in section 4 is `PASS` |
+| **G2: live execution** | Live ERP write-back through the customer-discovery-selected adapter, a real customer model through the provider interface, real customer data and human-approved decisions | Every item in section 4 is `PASS` |
+| **UI: production frontend** | Actual customer application, connected to real APIs feature by feature; demo data remains visibly and technically separate | C11 plus the authentication/authorization and API contracts for each vertical slice are signed; implement a feature only when its backend API capability is available |
 
 Track G depends on Track F because the gateway cannot record who approved an
 action without authentication, roles and the audit log.
@@ -42,7 +43,10 @@ Several gate items are themselves code (S1–S9, P1, P2, P5, P6, P7–P10).
 Each may be built once the contract items it depends on are signed. Code that
 exercises the agent boundary waits for G1, and anything with an external side
 effect waits for G2. The gateway kill switch (R3) remains off until G2; G1
-can produce dry-run output only.
+can produce dry-run output only. The production UI is a cross-track workstream,
+not a disconnected prototype: screen/API contracts and their loading, empty,
+error, permission and partial-data states are agreed before each integration.
+Demo fixtures remain explicitly separate from live API data.
 
 ## 3. Allowed before the gate
 
@@ -54,7 +58,9 @@ blocked by this gate.
 P2, P5, P6, P7–P10). Each may be built once the contract items it depends on
 are signed. Code that exercises the agent boundary waits for G1, and anything
 with an external side effect waits for G2. The gateway kill switch (R3) is off
-until G2, so G1 can only produce dry-run output.
+until G2, so G1 can only produce dry-run output. Production UI work is also
+contract-first: sign C11 and the relevant API/auth contract before integrating
+a feature, and keep any demo data visibly separate from live data.
 
 ## 4. Gate items
 
@@ -62,16 +68,17 @@ until G2, so G1 can only produce dry-run output.
 
 | ID | Item | Evidence | Status |
 |---|---|---|---|
-| C1 | Decision log approved and committed by the owner | Merge commit `8a185214bf38edf47b2ba36f2c4c8dabc10856fe` for PR #38, merged at the owner's request | PASS |
+| C1 | Current decision log, including D-037–D-039, approved and committed by the owner | PR #38 ratified the earlier log; these additions remain proposed pending normal review/PR ratification | IN PROGRESS |
 | C2 | `AGENTS.md` amendments merged | Diff in this branch; merge commit still required | IN PROGRESS |
 | C3 | `domain-model.md` updated: actuals events, staging, unmatched queue and aliases, findings, policy snapshots, gateway tables, workspace membership, retention fields | Document diff, reviewed | NOT STARTED |
 | C4 | Policy and finding contract signed: four finding types, fields, policy-file schema, snapshot rules, retention period | Signed document | NOT STARTED |
 | C5 | Action catalog signed: two actions with payload schemas, risk class, approver role, dry-run output, compensation step | Signed document | NOT STARTED |
 | C6 | Gateway spec: states (proposed, pending approval, approved, executing, executed, failed, compensated, rejected, expired), idempotency, audit record, expiry | Signed document | NOT STARTED |
 | C7 | Agent-boundary ADR: path, LangGraph usage, supervisor graph and four agents, checkpoint storage in PostgreSQL, model provider interface, trigger catalog; no vector store, queue or cache | ADR merged | NOT STARTED |
-| C8 | ERP adapter contract: interface, Odoo mapping, mapping specs for SAP, Dynamics 365 and Oracle | Signed document | NOT STARTED |
+| C8 | Vendor-neutral ERP adapter contract: common normalized data/action protocol, capability and mapping specs for SAP, Oracle, Microsoft Dynamics 365 and Odoo, plus customer-evidence evaluation criteria; no ERP is preselected | Signed document | NOT STARTED |
 | C9 | Threat model: prompt injection, data exfiltration, privilege escalation, replay, stale approval | Document reviewed | NOT STARTED |
 | C10 | Role-to-permission matrix for admin, procurement manager, project manager and the agent service principal, and the user-to-workspace membership model | Signed document | NOT STARTED |
+| C11 | Production frontend contract: screen inventory, screen-to-API matrix, live/demo data separation, loading/empty/error/permission/partial-data states, frontend stack and restricted deployment/session boundaries | Signed document | NOT STARTED |
 
 ### Security (S)
 
@@ -93,9 +100,9 @@ until G2, so G1 can only produce dry-run output.
 |---|---|---|---|
 | P1 | Migrations for `staging`, `intelligence` and `gateway` in one stream, reviewed by hand | Review note | NOT STARTED |
 | P2 | Model provider interface and a deterministic fake model, with contract tests | Test-run output | NOT STARTED |
-| P3 | XLSX suspension confirmed in code, docs and tests | In progress: upload/service guard, README and known-limitations updates, and API/unit tests are in the working tree. `python3 -m compileall` and `git diff --check` passed. `make test-api` could not run because `uv` is unavailable; Tier 2 evidence and green PR CI are still required | IN PROGRESS |
+| P3 | XLSX suspension confirmed in code, docs and tests | PR #41 merged at `1ed56726527ecb18978a02e7b06829bc91e258c8`; CI run `48005386762` passed the API, integration, unit, lint, format and type checks, including H-08's opt-in guard | PASS |
 | P4 | `make verify` green on `main` | Exact command output | NOT STARTED |
-| P5 | Odoo sandbox in Docker; adapter contract tests pass; dry-run works for the other three ERPs | Test-run output | NOT STARTED |
+| P5 | Vendor-neutral evaluation of SAP, Oracle, Microsoft Dynamics 365 and Odoo; selected adapter has sandbox/conformance evidence, and unavailable candidates remain dry-run | Customer-discovery scorecard, sandbox record and adapter contract-test output | NOT STARTED |
 | P6 | Actuals events and staging import path, with unmatched queue and match-rate report | Test-run output | NOT STARTED |
 | P7 | CI runs coverage and enforces the measured floor, with the ratchet toward 95% | CI output | NOT STARTED |
 | P8 | Source-only packaging: wheel configuration removed, README states deployment builds a container from the checkout | Diff and README | NOT STARTED |
@@ -107,7 +114,7 @@ until G2, so G1 can only produce dry-run output.
 | ID | Item | Evidence | Status |
 |---|---|---|---|
 | R1 | Lead sign-off recorded | D-023, as recorded in `docs/decisions/decision-log.md` and confirmed by the owner-provided gate update | PASS |
-| R2 | Open items O-01 to O-12 resolved or explicitly deferred | Decision log | NOT STARTED |
+| R2 | Open items O-01 to O-19 resolved or explicitly deferred | Decision log | NOT STARTED |
 | R3 | Kill switch: gateway execution is disabled by default and requires an explicit setting; dry-run only until enabled | Test-run output | NOT STARTED |
 | R4 | Every task card states its required verification tier | Task cards | NOT STARTED |
 
@@ -140,22 +147,21 @@ confirmed that the following files do exist:
 - `docs/architecture/intelligence/policy-v1.md`
 - `docs/architecture/intelligence/task-cards.md`
 
-The existing plan and contracts specify five deterministic findings and a
-read-only engine, and explicitly exclude agents, write-back, a gateway and ERP
-integrations. D-006 through D-016 describe a materially different scope. C3
-through C9 remain `NOT STARTED` until the differences are reviewed, resolved,
-and recorded as updated or superseded contracts. The existing contracts have
-not been rewritten as part of this update.
+The existing intelligence plan and contracts describe a five-finding,
+read-only engine and explicitly exclude a frontend, agents, write-back, a
+gateway and ERP integrations. D-006–D-016 and the Q9/Q10 decisions now set a
+different product direction. `docs/architecture/v0.2-product-architecture-blueprint.md`
+records the proposed reconciliation: deterministic evidence first, governed
+agents alongside it behind G1/G2, a production API-connected frontend, and a
+vendor-neutral ERP boundary. The older plan is marked historical; its detailed
+finding and data contracts still require review and signature. C3–C11 remain
+`NOT STARTED` until reconciled, signed and evidenced.
 
-The upload endpoint now rejects `.xlsx` filenames and workbook signatures
-before a reader runs; `make seed` uses the same service path and inherits the
-suspension. The H-05 implementation, tests, README and known-limitations
-changes are in the working tree, but API tests could not run locally because
-`uv` is unavailable, so P3 remains `IN PROGRESS` pending Tier 2 evidence and
-green PR CI. The local `scripts/compare_workbooks.py` utility calls the XLSX
-reader directly and is not an upload route; it remains outside the suspension
-and must not be used on untrusted/customer workbooks. Its separate
-reader-safety path requires follow-up before pilot use.
+The XLSX upload suspension and H-08 utility guard were merged in PR #41 at
+`1ed56726527ecb18978a02e7b06829bc91e258c8`. CI run `48005386762` passed the
+API, integration, unit, lint, format and type checks, so P3 is `PASS`. The
+local comparison utility remains an explicit opt-in because its reader is not
+resource-isolated; use only workbooks created by the operator.
 
 ## 8. Historical gate record (2026-11-20)
 

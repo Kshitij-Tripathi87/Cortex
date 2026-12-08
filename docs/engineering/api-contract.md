@@ -5,6 +5,18 @@ Status: frozen for the v0.1 sprint. The machine-readable form is
 CI fails when it is stale. The World State responses are specified in
 `docs/architecture/world-state-contract.md`.
 
+This is the frozen v0.1 API contract, not authorization to expose the current
+loopback-only API to customer users. Its development-workspace scope does not
+provide authentication or per-user authorization; that is an implementation
+gap against D-004, which requires authentication even on loopback. D-037/Q9
+requires a production frontend integrated against real APIs, but each v0.2
+feature needs an additive or explicitly approved contract update,
+authentication and workspace-authorization design, and tests before frontend
+integration. See
+[`../architecture/v0.2-product-architecture-blueprint.md`](../architecture/v0.2-product-architecture-blueprint.md)
+and the C11/O-19 gate items. Do not infer that the v0.1 binding or identity
+assumptions are suitable for non-loopback deployment.
+
 ## Conventions
 
 | Topic | Rule |

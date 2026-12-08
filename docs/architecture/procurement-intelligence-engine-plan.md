@@ -1,6 +1,18 @@
 # Procurement Intelligence Engine — Phase Plan and Engineering Specification
 
-**Document status:** Proposed implementation specification  
+> **Product-direction reconciliation (2026-12-08):** This plan is a historical
+> proposal, not the current end-to-end product blueprint. Q9/D-037 supersedes
+> its explicit exclusion of a production frontend; Q10/D-038 supersedes its
+> Odoo-first target assumptions and requires customer-led evaluation of SAP,
+> Oracle, Microsoft Dynamics 365 and Odoo. The deterministic findings and
+> evidence rules remain candidate technical material, not signed C4 contracts.
+> Use [`v0.2-product-architecture-blueprint.md`](v0.2-product-architecture-blueprint.md)
+> for the proposed product architecture and
+> [`intelligence/entry-gate.md`](intelligence/entry-gate.md) for implementation
+> authorization. C3–C11 must reconcile and sign the relevant contracts before
+> feature code.
+
+**Document status:** Historical implementation proposal; not the current product scope
 **Target product:** Cortex Nexus  
 **Target release:** Procurement Intelligence Engine v0.2 (deterministic findings only)  
 **Repository baseline inspected:** PR #28 head `5e2def7c7bfc04405e2b59698eed39eee03cdf6f`  

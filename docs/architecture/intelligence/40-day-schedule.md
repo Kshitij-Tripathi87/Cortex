@@ -11,14 +11,24 @@ If an assumption changes, the dates move.
 
 1. No holiday buffer is assumed for 25 December or 1 January.
 2. Two to three coding-agent streams run in parallel (hardening,
-   contracts-application, Track F). The tool mix is undecided (O-12).
+   contracts-application, Track F). Frontend work is part of the feature stream
+   and starts only after its screen/API contract is signed. The tool mix is
+   undecided (O-12).
 3. The owner reviews pull requests within 24 hours. The lead reviews each one
    against its gate item.
 4. Every pull request is green in GitHub Actions (Tier 2) before merge
    (D-032).
 5. File paths taken from the external review are unverified (O-16). Every card
    starts with a discovery step and reports `BLOCKED` if the paths differ.
-6. **One migration stream and one migration owner at a time (AGENTS.md rule
+6. ERP candidate comparisons are evidence-based customer discovery; the
+   schedule does not assume four sandboxes can be procured within the window.
+   Record unavailable environments as evaluation evidence and keep those
+   adapters in dry-run.
+7. The delivery date is a target, not permission to skip a contract, security
+   control or gate. If the selected ERP or production frontend is not ready,
+   reduce the pilot scope and do not expose unauthenticated services or use
+   real customer data.
+8. **One migration stream and one migration owner at a time (AGENTS.md rule
    5).** Database tasks therefore run in series, in this order: F-03
    membership, F-04 audit log (creates the `gateway` schema), F-12 policy
    snapshot, F-08 staging, F-09 actuals, F-10 aliases and unmatched queue,
@@ -28,22 +38,22 @@ If an assumption changes, the dates move.
 
 | Week | Dates | Goal |
 |---|---|---|
-| 1 | 8–14 Dec | Ratify the documents. Finish P9. Hardening quick wins. Lead drafts C3, C4 schema and C10. ERP sandbox status known by 14 Dec. |
-| 2 | 15–21 Dec | Track F opens. Policy loader, membership, OIDC, Odoo sandbox. Lead drafts C5–C9; all contracts signed by 21 Dec. |
-| 3 | 22–28 Dec | Audit log, secrets, upload limits, staging. Provider interface and fake model. |
-| 4 | 29 Dec–4 Jan | Actuals, matching, aliases, retention, invariant 10 tests. Track F complete by 3 Jan. G1 opens when its conditions pass. |
-| 5 | 5–11 Jan | G1: findings, gateway (dry-run), agents on the fake model. Dry-run end to end by 10 Jan. |
-| 6 | 12–17 Jan | G2 conditions, Odoo live write-back, runbook, buffer. Pilot by 17 Jan. |
+| 1 | 8–14 Dec | Ratify governing documents, finish P9 and hardening quick wins. Lead drafts C3/C4/C10/C11, the screen/API matrix and the vendor-neutral ERP scorecard. Begin customer discovery; do not select an ERP by familiarity. |
+| 2 | 15–21 Dec | Track F opens when its gate passes. Policy loader, membership and OIDC. Sign C5–C9; settle the first frontend/API contracts. Capture comparative evidence and record sandbox availability/access for each of the four ERP candidates. |
+| 3 | 22–28 Dec | Audit log, secrets, upload limits and staging; provider interface and fake model. Start the authenticated frontend shell and first real-API slice only after its contracts are signed. |
+| 4 | 29 Dec–4 Jan | Actuals, matching, aliases and retention; import/staging and unmatched-queue UI; invariant 10 tests. Track F completes by 3 Jan. G1 opens only when its conditions pass. |
+| 5 | 5–11 Jan | G1: deterministic findings first; gateway and agents remain dry-run on the fake model. Build findings/evidence and approval UI against the real APIs. Dry-run end to end by 10 Jan. |
+| 6 | 12–17 Jan | Go/no-go on G2, the ERP supported by discovery, restricted pilot access, runbook and buffer. Use real customer data only after security gates. If ERP evidence or any gate is missing, remain in dry-run. |
 
 ## 3. Decision points
 
 | Date | Decision |
 |---|---|
-| 14 Dec | ERP sandbox status. If none is confirmed, Odoo stays the only live target. Contracts C1 and C2 signed; P9 `PASS`. |
-| 21 Dec | All contracts C1–C10 signed, or the agent scope shrinks per the cut line (D-019). |
-| 3 Jan | Go/no-go on G1 scope: full (four agents) or reduced (fewer agents and actions). |
-| 10 Jan | Dry-run end to end. If it fails, live Odoo write-back falls back to dry-run only. |
-| 14 Jan | Go/no-go on G2 and real data. |
+| 14 Dec | Review initial customer-discovery evidence and all-four-ERP comparison matrix; no default vendor selection. C1/C2 signed; P9 `PASS`. |
+| 21 Dec | C1–C11 signed or explicitly deferred; scope shrinks per D-019 if contracts slip. Record ERP evidence gaps, not a familiarity-based selection. |
+| 3 Jan | Go/no-go on G1 scope: full (four agents) or reduced (fewer agents and actions); confirm the UI/API vertical slices available for dry-run. |
+| 10 Jan | Dry-run end to end. If it fails, all external actions remain disabled; no vendor-specific live write-back. |
+| 14 Jan | Go/no-go on G2, selected ERP readiness, restricted access and real-data gates. |
 
 ## 4. Tasks
 
@@ -63,8 +73,9 @@ XLSX isolation, narrative docs, CLI polish.
 | C-06 | Action catalog (two actions, alias approval path) | C5 | 1 | C-04, C-05 | 15–18 Dec | Core |
 | C-07 | Gateway specification | C6 | 1 | C-06 | 16–19 Dec | Core |
 | C-08 | Agent-boundary ADR | C7 | 1 | C-06 | 17–20 Dec | Core |
-| C-09 | ERP adapter contract | C8 | 1 | C-06 | 17–21 Dec | Core |
+| C-09 | Vendor-neutral ERP adapter contract, normalized mappings/capabilities for SAP, Oracle, Dynamics 365 and Odoo; discovery scorecard, no preselected provider | C8 | 1 | C-06, C-03a | 17–21 Dec | Core |
 | C-10 | Threat model | C9 | 1 | C-07, C-08 | 18–21 Dec | Core |
+| C-11 | Production frontend screen inventory, screen/API matrix, state behavior, live/demo separation and hosting/session boundary | C11 | 1 | C-03, C-05 | 12–16 Dec | Core |
 
 ### Hardening (Track H)
 
@@ -77,7 +88,7 @@ XLSX isolation, narrative docs, CLI polish.
 | H-05 | CI as merge gate; run Tier 2 | P10 | 2 | H-02 | 12–14 Dec | Core |
 | H-06 | Suspend XLSX uploads in code | P3 | 2 | none | 10–13 Dec | Core |
 | H-08 | Guard `compare_workbooks.py` behind an explicit opt-in | P3 | 1 | H-06 | 10–12 Dec | Core |
-| H-07 | CSV fixtures from the Odoo sandbox | D-030 | 2 | F-01 | 29 Dec–3 Jan | Slippable |
+| H-07 | Sanitized CSV fixtures from an available evaluated ERP sandbox; fixture source does not select the pilot vendor | D-030 | 2 | F-01 | 29 Dec–3 Jan | Slippable |
 
 ### Track F
 
@@ -86,7 +97,7 @@ target opening date is 15 Dec.
 
 | ID | Task | Gate item | Tier | Depends on | Window | Class |
 |---|---|---|---:|---|---|---|
-| F-01 | Odoo sandbox in Docker | P5 | 2 | Track F open | 15–17 Dec | Core |
+| F-01 | Customer-led comparison and sandbox/capability inventory for SAP, Oracle, Microsoft Dynamics 365 and Odoo; no vendor selected absent evidence | P5 | 2 | Track F open, C-09 | 15–17 Dec | Core |
 | F-02 | OIDC login, Keycloak test IdP, fail closed | S1 | 2 | C-05 | 15–20 Dec | Core |
 | F-03 | Workspace membership, roles and permission tests | S2, S6 | 2 | C-05 | 15–21 Dec | Core |
 | F-04 | Append-only audit log; creates `gateway` schema | S3 | 2 | F-03 | 22–24 Dec | Core |
@@ -100,6 +111,8 @@ target opening date is 15 Dec.
 | F-11 | Retention routine | S8 | 2 | F-12 | 1–4 Jan | Core |
 | F-13 | CLI commands (queue, alias, actuals) | none | 1 | F-10 | 2–6 Jan | Slippable (polish) |
 | F-14 | Invariant 10 tests (responses, logs, prompts, checkpoints) | S7 | 2 | F-04 | 3–5 Jan | Core |
+| F-15 | Production frontend shell: OIDC/session, workspace context, API client, accessible shared loading/empty/error/permission/partial states | C11, S1/S2/S6 | 2 | C-11, F-02, F-03 | 22–28 Dec | Core |
+| F-16 | Live-API CSV import and staging workbench, with demo data visibly separate | P6, C11 | 2 | F-08, F-15 | 29 Dec–4 Jan | Core |
 
 ### Track G
 
@@ -109,19 +122,20 @@ target opening date is 15 Dec.
 | G-01 | `intelligence` schema and remaining `gateway` tables | P1 | 2 | F-04, C-07 | 29 Dec–2 Jan | Core |
 | G-03 | Findings engine: four rule-based findings | G1 | 2 | F-12, G-01 | 5–8 Jan | Core |
 | G-04 | Gateway: states, idempotency, approvals, kill switch | G1 | 2 | G-01, F-03 | 5–9 Jan | Core |
-| G-05 | ERP adapter interface, Odoo adapter, dry-run for SAP, Dynamics 365 and Oracle | P5 | 2 | C-09, F-01 | 5–10 Jan | Core |
+| G-05 | Common ERP adapter conformance tests and dry-run mappings for evaluated candidates; selected provider only when customer evidence is signed | P5 | 2 | C-09, F-01 | 5–10 Jan | Core |
 | G-06 | Document-generation action | G1 | 2 | G-04 | 8–10 Jan | Core |
 | G-07 | Agent boundary and LangGraph supervisor, checkpoints in PostgreSQL | G1 | 2 | C-08, G-02 | 6–10 Jan | Core |
 | G-08 | Four agents on the fake model | G1 | 2 | G-03, G-07 | 8–11 Jan | Shrinks first |
 | G-09 | Prompt-injection and privilege tests | C9 | 2 | G-08 | 10–12 Jan | Core |
 | G-10 | End-to-end dry-run on synthetic data | G1 | 2 | G-06, G-08 | 10–12 Jan | Core |
-| G-11 | Live Odoo write-back through the gateway | G2 | 2 | G-10, all gate items | 13–15 Jan | Shrinks to dry-run |
+| G-11 | Live write-back through the customer-discovery-selected adapter, only after approval and every G2 gate passes | G2 | 2 | G-10, all gate items, selected sandbox | 13–15 Jan | Shrinks to dry-run |
+| G-12 | Findings/evidence and approval-inbox frontend slices wired to signed APIs; no mock-only action controls | G1, C11 | 2 | F-15, G-03, G-04 | 8–12 Jan | Core |
 
 ### Pilot
 
 | ID | Task | Gate item | Tier | Depends on | Window | Class |
 |---|---|---|---:|---|---|---|
-| P-01 | Container from the checkout and drafted customer-cloud deployment code | none | 1 | H-03 | 5–11 Jan | Slippable |
+| P-01 | Container from checkout with production frontend and controlled customer-access topology; deployment code remains verified only in its stated environments | O-18/O-19 | 1 | H-03, C-11 | 5–11 Jan | Slippable |
 | P-02 | Runbook, README and known-limitations refresh | O-11 | 1 | most | 11–15 Jan | Slippable |
 | P-03 | Gate review and sign-off | R1 | n/a | all | 15–16 Jan | Core |
 | P-04 | Buffer | none | n/a | none | 16–17 Jan | Core |

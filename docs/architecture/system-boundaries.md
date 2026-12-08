@@ -104,3 +104,15 @@ configured when `APP_ENV` is not `development` or `test`. A workspace id in a
 URL is a name, not a credential; before the API is reachable from anywhere
 else, this mechanism is replaced by an authenticated principal with verified
 membership.
+
+## v0.2 product direction (proposed)
+
+The v0.1 boundaries above describe the shipped foundation; they are not a
+production product blueprint. Q9/D-037 now calls for a real, production-oriented
+frontend connected to APIs feature by feature, with a contract before each
+integration. Q10/D-038 requires a vendor-neutral procurement contract and
+customer-evidence evaluation of SAP, Oracle, Microsoft Dynamics 365 and Odoo;
+no ERP is preselected. The proposed frontend, API, normalized data, adapter,
+intelligence and revised sequence boundaries are in
+[`v0.2-product-architecture-blueprint.md`](v0.2-product-architecture-blueprint.md).
+The code remains gated by the entry gate and signed contracts.
