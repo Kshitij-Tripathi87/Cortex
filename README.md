@@ -130,11 +130,6 @@ equipment, purchase orders, line items, milestones, supplier commitments.
 
 ## Verification
 
-The service runs from the repository checkout. A deployment builds a container
-image from that checkout; installing a wheel is not a supported deployment
-path because runtime configuration and migrations are resolved from the source
-layout.
-
 ```bash
 make verify              # configuration, lockfile, databases, migrations, Ruff, mypy, all tests, OpenAPI
 make e2e                 # the same, then the end-to-end demonstration

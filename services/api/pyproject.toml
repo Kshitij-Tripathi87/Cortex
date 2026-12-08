@@ -18,18 +18,11 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["setuptools"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-# Keep the existing frozen editable lock entry buildable without including the
-# service package in a distribution. Refreshing the lock treats the project as
-# non-packaged because package=false.
-[tool.uv]
-package = false
-
-[tool.setuptools]
-packages = []
-py-modules = []
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
 
 [dependency-groups]
 dev = [
@@ -64,6 +57,6 @@ source = ["app"]
 branch = true
 
 [tool.coverage.report]
-# Set to the measured CI coverage rounded down to a whole percent. The
-# ratchet goal is 95%; the floor is updated from the first PR coverage run.
-fail_under = 95
+# First PR CI run measured 98.82%; enforce the measured value rounded down.
+# The recorded ratchet goal remains 95% (docs/engineering/test-strategy.md).
+fail_under = 98
