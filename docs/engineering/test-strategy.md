@@ -79,13 +79,14 @@ uv run python ../../scripts/defect_detection.py
 It reports `DETECTED` only when the tests ran and at least one failed, and it
 ends with exit code 1 when a defect leaves every test green or when the text
 it replaces is no longer in the code. The run at gate G3 is recorded in
-`artifacts/sprint/day3-defect-detection.txt` (26 of 26 detected), the run on
-the final code in `artifacts/sprint/review-defect-detection.txt` (37 of 37).
-Defects 27 to 37 guard the workbook reader and were added with the review
-after the gate. Defects 38 and 39 guard the row locks the PATCH routes take
-and were added with the review follow-ups of 2026-11-20; CI reports both
-detected on the code that introduced them, 39 of 39 in all. One more defect,
-in the last line of the table, was checked by hand.
+`artifacts/sprint/day3-defect-detection.txt` (26 of 26 detected). The
+37-case run in `artifacts/sprint/review-defect-detection.txt` is historical:
+it is the final-code run before the 2026-11-20 review follow-ups (implementation
+log, “Verification of the final code”). The current result is the CI run for
+commit `5d5462f` after those follow-ups: 39 of 39 detected (known-limitations
+V-08 and implementation log, “Review follow-ups of 2026-11-20”). Defects 38
+and 39 guard the PATCH-route row locks. One more defect, in the last line of
+the table, was checked by hand.
 
 This is not an automated mutation run. The defects are chosen by hand, one
 per behaviour that matters most (row locks, workspace filters, bounds, the

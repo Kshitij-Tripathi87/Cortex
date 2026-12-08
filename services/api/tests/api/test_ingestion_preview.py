@@ -22,6 +22,7 @@ from app.models import (
     SupplierCommitmentVersion,
     Workspace,
 )
+from app.services import ingestion_service
 from tests.conftest import Api, error_of, make_settings
 from tests.factories import csv_bytes, xlsx_bytes
 from tests.workbooks import Raw, entity_declaration, handmade_workbook, sheet_part
@@ -87,6 +88,15 @@ def upload(
     )
 
 
+def _forbid_workbook_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unexpected(*args: Any, **kwargs: Any) -> None:
+        pytest.fail("a suspended workbook reached the ingestion service or a reader")
+
+    monkeypatch.setattr(ingestion_service, "preview_import", unexpected)
+    monkeypatch.setattr(ingestion_service.readers, "read_csv", unexpected)
+    monkeypatch.setattr(ingestion_service.readers, "read_xlsx", unexpected)
+
+
 def counts(session: Session, *models: type) -> dict[str, int]:
     session.rollback()
     return {
@@ -123,15 +133,25 @@ def test_unsupported_file_returns_415(
     assert counts(session, IngestionBatch, Project) == {"IngestionBatch": 0, "Project": 0}
 
 
-def test_content_that_contradicts_the_extension_returns_415(api: Api) -> None:
+def test_renamed_workbook_is_rejected_by_signature_before_reader(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workbook = xlsx_bytes({"S": [["Project Code", "Project Name"], ["P1", "One"]]})
+    _forbid_workbook_parsing(monkeypatch)
 
-    error_of(upload(api, workbook, "project", filename="projects.csv"), 415, "UNSUPPORTED_FILE")
-    error_of(
-        upload(api, PROJECTS, "project", filename="projects.xlsx", content_type=XLSX),
-        415,
-        "UNSUPPORTED_FILE",
-    )
+    response = upload(api, workbook, "project", filename="projects.csv", content_type=CSV)
+
+    error = error_of(response, 415, "UNSUPPORTED_FILE")
+    assert "suspended" in error["message"].lower()
+    assert "Traceback" not in response.text
+
+
+def test_csv_upload_still_imports(api: Api) -> None:
+    response = upload(api, PROJECTS, "project", filename="projects.csv", content_type=CSV)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["valid_rows"] == 1
+    assert response.json()["source_format"] == "CSV"
 
 
 def test_oversized_file_returns_413(session: Session, workspace: Workspace) -> None:
@@ -519,71 +539,44 @@ def test_existing_records_are_previewed_as_updates_not_duplicates(
 # --- XLSX -----------------------------------------------------------------------------
 
 
-def test_xlsx_preview_with_typed_cells(api: Api, project: dict[str, Any]) -> None:
-    from datetime import date
+def test_xlsx_extension_is_rejected_before_reader_and_error_hides_filename(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CSV bytes named .xlsx must be rejected on the filename alone.
+    _forbid_workbook_parsing(monkeypatch)
+    private_filename = "../../private/customer-export.xlsx"
 
-    workbook = xlsx_bytes(
-        {
-            "Equipment": [
-                EQUIPMENT_HEADERS[:6],
-                ["UPS-001", "DC-IN-001", "UPS module 1", "UPS", date(2026, 12, 15), "HIGH"],
-            ]
-        }
-    )
+    response = upload(api, PROJECTS, "project", filename=private_filename, content_type=XLSX)
 
-    response = upload(api, workbook, "equipment", filename="equipment.xlsx", content_type=XLSX)
-
-    assert response.status_code == 201
-    body = response.json()
-    assert (body["source_format"], body["sheet_name"], body["valid_rows"]) == (
-        "XLSX",
-        "Equipment",
-        1,
-    )
-    row = api.get(f"/ingestion/{body['batch_id']}").json()["rows"]["items"][0]
-    assert row["normalized_data"]["required_on_site_date"] == "2026-12-15"
+    error = error_of(response, 415, "UNSUPPORTED_FILE")
+    assert "suspended" in error["message"].lower()
+    assert private_filename not in response.text
+    assert "Traceback" not in response.text
+    assert "ingestion_service.py" not in response.text
 
 
-def test_xlsx_with_several_sheets_needs_sheet_name(api: Api, session: Session) -> None:
+def test_workbook_is_rejected_even_when_a_worksheet_is_selected(
+    api: Api, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workbook = xlsx_bytes(
         {
             "Projects": [["Project Code", "Project Name"], ["P1", "One"]],
             "Suppliers": [["Supplier Code", "Supplier Name"], ["S1", "Acme"], ["S2", "Beta"]],
         }
     )
+    _forbid_workbook_parsing(monkeypatch)
 
-    ambiguous = upload(api, workbook, "supplier", filename="book.xlsx", content_type=XLSX)
-    error = error_of(ambiguous, 422, "AMBIGUOUS_WORKSHEET")
-    assert "Projects" in error["message"]
-    assert "Suppliers" in error["message"]
+    response = upload(
+        api,
+        workbook,
+        "supplier",
+        filename="book.xlsx",
+        content_type=XLSX,
+        sheet_name="Suppliers",
+    )
+
+    error_of(response, 415, "UNSUPPORTED_FILE")
     assert counts(session, IngestionBatch) == {"IngestionBatch": 0}
-
-    chosen = upload(
-        api, workbook, "supplier", filename="book.xlsx", content_type=XLSX, sheet_name="Suppliers"
-    )
-    assert chosen.status_code == 201
-    assert (chosen.json()["sheet_name"], chosen.json()["valid_rows"]) == ("Suppliers", 2)
-
-    error_of(
-        upload(
-            api, workbook, "supplier", filename="book.xlsx", content_type=XLSX, sheet_name="Nope"
-        ),
-        422,
-        "WORKSHEET_NOT_FOUND",
-    )
-    # The same workbook and entity type with another worksheet cannot share the batch.
-    error_of(
-        upload(
-            api,
-            workbook,
-            "supplier",
-            filename="book.xlsx",
-            content_type=XLSX,
-            sheet_name="Projects",
-        ),
-        409,
-        "DUPLICATE_FILE",
-    )
 
 
 # --- workbooks no spreadsheet program writes --------------------------------------------
@@ -596,25 +589,21 @@ SUPPLIER_ROWS = [
 ]
 
 
-def test_a_worksheet_that_understates_its_range_is_imported_whole(
-    api: Api, session: Session
+def test_valid_workbook_is_suspended_before_the_reader(
+    api: Api, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Some exports state the used range as ``A1``. Every row is previewed and committed."""
+    """Even a bounded workbook with rows beyond a false dimension cannot be uploaded."""
     workbook = handmade_workbook([("Suppliers", sheet_part(SUPPLIER_ROWS, dimension="A1"))])
+    _forbid_workbook_parsing(monkeypatch)
 
-    preview = upload(api, workbook, "supplier", filename="export.xlsx", content_type=XLSX)
+    response = upload(api, workbook, "supplier", filename="export.xlsx", content_type=XLSX)
 
-    assert preview.status_code == 201, preview.text
-    body = preview.json()
-    assert (body["total_rows"], body["valid_rows"], body["invalid_rows"]) == (3, 3, 0)
-    committed = api.post(f"/ingestion/{body['batch_id']}/commit")
-    assert committed.status_code == 200, committed.text
-    assert counts(session, Supplier) == {"Supplier": 3}
-    assert sorted(item["supplier_code"] for item in api.get("/suppliers").json()["items"]) == [
-        "SUP-1",
-        "SUP-2",
-        "SUP-3",
-    ]
+    error_of(response, 415, "UNSUPPORTED_FILE")
+    assert counts(session, IngestionBatch, IngestionRow, Supplier) == {
+        "IngestionBatch": 0,
+        "IngestionRow": 0,
+        "Supplier": 0,
+    }
 
 
 def _with_an_entity() -> bytes:
@@ -654,23 +643,28 @@ def _with_a_flood_of_cell_formats() -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("workbook", "status", "code", "says"),
+    "workbook",
     [
-        (_with_an_entity, 422, "MALFORMED_FILE", "cannot be read"),
-        (_with_a_row_number_used_twice, 422, "MALFORMED_FILE", "ascending order"),
-        (_with_two_worksheets_of_one_name, 422, "MALFORMED_FILE", "same name"),
-        (_with_a_worksheet_name_too_long_to_record, 422, "MALFORMED_FILE", "longer than 160"),
-        (_with_a_flood_of_cell_formats, 413, "FILE_TOO_LARGE", "formatting and structure"),
+        _with_an_entity,
+        _with_a_row_number_used_twice,
+        _with_two_worksheets_of_one_name,
+        _with_a_worksheet_name_too_long_to_record,
+        _with_a_flood_of_cell_formats,
     ],
     ids=["entity", "row number twice", "worksheet name twice", "long name", "format flood"],
 )
-def test_a_workbook_no_program_writes_is_refused_and_leaves_no_batch(
-    api: Api, session: Session, workbook: Any, status: int, code: str, says: str
+def test_unsafe_workbooks_are_rejected_before_reader_and_leave_no_batch(
+    api: Api,
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    workbook: Any,
 ) -> None:
+    _forbid_workbook_parsing(monkeypatch)
+
     response = upload(api, workbook(), "supplier", filename="crafted.xlsx", content_type=XLSX)
 
-    error = error_of(response, status, code)
-    assert says in error["message"]
+    error = error_of(response, 415, "UNSUPPORTED_FILE")
+    assert "suspended" in error["message"].lower()
     assert "Acme" not in response.text
     assert counts(session, IngestionBatch, IngestionRow, Supplier) == {
         "IngestionBatch": 0,
