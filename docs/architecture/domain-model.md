@@ -4,6 +4,12 @@ Status: frozen for the v0.1 sprint. Changing a field, an enumeration or a
 rule means changing this file, the ORM model, the Pydantic schema, the
 migration and the tests together.
 
+The normalized, vendor-neutral v0.2 procurement model is proposed separately
+in [`v0.2-product-architecture-blueprint.md`](v0.2-product-architecture-blueprint.md).
+It is not yet a schema change or implementation contract: reconcile it into
+this domain model as C3, then update models, schemas, migration and tests in
+that order before coding.
+
 ## Relationships
 
 ```text

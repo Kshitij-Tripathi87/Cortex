@@ -12,7 +12,7 @@ no P0 or P1 defect is open.
 | L-01 | **No authentication or authorisation.** The API serves one workspace named in the configuration and treats nobody as a user. It refuses to start with that configuration outside `development` and `test`, and must stay on loopback | Before any exposure beyond a developer machine: authenticated identity, workspace membership checked on every route, roles |
 | L-02 | No intelligence of any kind: no lateness, risk, score, forecast or recommendation. The World State reports facts and what is not recorded | Phase 2 (deterministic findings over the World State) |
 | L-03 | No agent, language model, vector store, queue or cache | Later phases, after L-02 |
-| L-04 | No frontend | After the API contract has settled |
+| L-04 | No frontend in the current v0.1 implementation | v0.2 targets a production frontend connected to real APIs feature by feature; see `docs/architecture/v0.2-product-architecture-blueprint.md` and C11 |
 | L-05 | No deployment: no TLS, secrets manager, backup and restore, monitoring, rate limiting, malware scanning of uploads | A production-readiness phase of its own |
 | L-06 | No integration with ERP, email, supplier portals or documents | Per integration |
 

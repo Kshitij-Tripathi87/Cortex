@@ -1,25 +1,30 @@
 # Procurement Intelligence Engine v0.2: contracts
 
-The plan is `../procurement-intelligence-engine-plan.md`. It says what the
-engine is for and in which order it is built, and it asks for one thing
-before any code: its statements checked against the merged source, the open
-decisions settled, and the contract frozen (plan §23). This folder is that
-step, and holds documents only.
+The current product direction is proposed in
+`../v0.2-product-architecture-blueprint.md`: a production API-connected
+frontend, deterministic evidence engine, governed-agent architecture behind
+the gate, and vendor-neutral ERP adapters selected through customer
+discovery. The older plan at `../procurement-intelligence-engine-plan.md`
+is retained as historical technical proposal; its five-rule details and the
+contracts in this folder are not automatically approved. Reconcile and sign
+C3–C11 before feature code. This folder still holds proposed contracts only.
 
 **Nothing in this folder is implemented.** There is no rule, table, migration
 or route for intelligence in the repository.
 
 | Document | Task | What it settles | Status |
 |---|---|---|---|
-| `entry-gate.md` | — | Whether engine code may start (plan §0.2) | Gate **not passed** |
+| `../v0.2-product-architecture-blueprint.md` | C3–C11 | Current proposed product architecture and incremental delivery sequence | Proposed; not a signed contract |
+| `entry-gate.md` | — | Whether gated engine/agent code may start | Gate **not passed** |
 | `canonical-input-mapping.md` | T-A-01 | Where every input of the rules lives, what the database guarantees, where a fact came from, and where the plan and the source differ | Done, awaiting sign-off |
 | `policy-v1.md` | T-A-02 | A value for each of the 28 decisions; the policy document | Proposed, **not signed** |
 | `finding-contract.md` | T-A-03 | The rules step by step, evidence, lifecycle, runs, storage, API | Proposed, **not frozen** |
 | `task-cards.md` | — | The tasks, their files, tests and dependencies | Proposed |
 
-Read in this order: the entry gate, then the mapping (section 4 lists every
-point where the plan had to be made exact), then the policy, then the
-contract.
+Read in this order: the product blueprint and entry gate, then the canonical
+mapping (section 4 records its unresolved differences from the historical
+plan), policy and finding contract. Treat all technical contracts as proposed
+until the responsible gate items are signed.
 
 ## What the lead is asked for
 

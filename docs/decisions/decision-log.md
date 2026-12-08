@@ -11,7 +11,7 @@ The initial decisions were made in a planning session between the project
 owner and Claude. Under D-023, Claude acted as lead for approving changes to
 `AGENTS.md` and the contracts. The owner ratified the original log by
 requesting and merging PR #38 (merge commit
-`8a185214bf38edf47b2ba36f2c4c8dabc10856fe`). Entries D-024–D-036 and the
+`8a185214bf38edf47b2ba36f2c4c8dabc10856fe`). Entries D-024–D-039 and the
 associated risk/open-item updates were added from the owner's 2026-12-08
 material; this working-tree update still requires the normal commit/PR
 ratification. This log does not replace the sprint playbook: where the two
@@ -32,14 +32,14 @@ planning-document draft.
 | ID | Decision | Rationale | Status |
 |---|---|---|---|
 | D-001 | **Product direction:** procurement intelligence for critical-equipment projects (the data-centre wedge in the repo). **Customer:** procurement and supply-chain teams across industries. New contracts use industry-neutral vocabulary; data-centre vocabulary stays in the demo data. | Keeps the repo's direction. | Approved |
-| D-002 | **Milestone:** harden the v0.1 data foundation and deliver a secure local pilot by 2027-01-17. | Secure foundation before any agent that acts. | Approved |
-| D-003 | **Interface:** CLI and API first. No web interface in the near term. | Smaller surface to secure in 40 days. CLI polish may slip (D-019). | Approved |
-| D-004 | **Pilot form:** one machine, loopback binding, authentication mandatory even on loopback. Deployment code for the customer's cloud is drafted, not verified. Customers deploy in their own Azure or AWS account; our reference is AWS. | Matches “secure local pilot.” | Approved |
+| D-002 | **Milestone:** harden the v0.1 data foundation and deliver a secure pilot by 2027-01-17. The target is restricted customer access, real customer data after the security gates, and human-approved consequential decisions (D-039). | Secure foundation before any agent that acts. | Approved |
+| D-003 | **Interface (historical):** CLI and API first; no web interface in the near term. | This was the original v0.2 interface assumption. | Superseded by D-037 |
+| D-004 | **Pilot deployment (existing constraint):** one machine, loopback-bound API, authentication mandatory even on loopback. Deployment code for customer cloud is drafted, not verified. Customers deploy in their own Azure or AWS account; the reference is AWS. Reconcile the loopback-only API with restricted customer access before pilot exposure (O-19). | Secure-by-default deployment; Q9 and D-039 require a real customer-facing application without making an unauthenticated listener public. | Approved with access-topology follow-up O-19 |
 | D-005 | **Deployment model:** private, single-tenant. Workspace scoping (invariant 2) stays on every table. | Single-tenant removes multi-tenant admin work, not the scoping rule. | Approved |
 | D-006 | **Agents:** a LangGraph supervisor coordinating four agents: data-quality, findings, action-proposal, document. Behind the entry gate. | Owner's choice of a multi-agent orchestrator. LangGraph is a new dependency and falls under rule 3 and an ADR. | Approved, gated |
 | D-007 | **Action catalog v1:** (a) ERP or procurement-system write-back, (b) document generation. | Owner's choice. Write-back is the higher-risk action. | Approved, gated |
 | D-008 | **Approvals:** split by action type. ERP write-backs: procurement manager. Documents: project manager. Agent runs are system-initiated with no human requester. The agent's service identity can never approve. | Owner's choice. Accepted risk: a single approver on write-backs (R-03). | Approved |
-| D-009 | **ERP targets:** Odoo is the one live write-back target for the pilot. SAP, Dynamics 365 and Oracle get the adapter interface, payload mapping specs and dry-run output, and go live only when a sandbox is confirmed. Sandbox status for the three is unknown and the budget is zero. Odoo is open source and self-hostable. | Limits live integrations to a self-hostable target. | Approved |
+| D-009 | **ERP targets (historical):** Odoo as the only live write-back target, with SAP, Dynamics 365 and Oracle in dry-run only. | Original preference for a self-hostable target. | Superseded by D-038; no candidate is selected until customer discovery and comparative evaluation |
 | D-010 | **Authentication:** OIDC against the customer's identity provider. Keycloak in Docker as a free test provider. A local stub for unit tests only. Roles: admin, procurement manager, project manager, agent service principal. | Suits bring-your-own-cloud at no cost. | Approved |
 | D-011 | **Policy:** thresholds live as code in the customer's deployment repo. At startup the service validates the file, hashes it, and stores an append-only policy snapshot. Every finding references a snapshot. The admin role does not edit policy. | Owner's choice. The snapshot keeps invariant 5 (history append-only) and gives each finding a policy version. | Approved |
 | D-012 | **Findings v1 (rule-based):** (1) supplier commitment slips or missing commitments, (2) late or slipping milestones from planned-date revisions, (3) missing or inconsistent data, (4) supplier concentration or single-source exposure. | Owner's choice. All four use stored facts and policy thresholds. | Approved |
@@ -60,17 +60,20 @@ planning-document draft.
 | D-027 | **Retention (external review finding 3; F-11/F-12, S8, before customer data).** The retention period is set in the customer policy file (D-011), with a conservative default (proposed: 90 days after commit, to be confirmed in C4). On expiry, raw source values are redacted while hashes and metadata remain. Only the retention routine, under a dedicated database role, may redact. This applies to the ledger, `staging` and agent runs. The audit log stores hashes, never raw rows; canonical facts are never deleted. | Preserves provenance while limiting raw-data retention. | Approved |
 | D-028 | **Packaging (H-03, P8).** Source-only for the pilot: remove the misleading wheel configuration and state in README that deployment builds a container from the checkout. | The source tree is the supported deployment unit. | Approved |
 | D-029 | **Coverage (H-02, P7).** CI runs coverage and enforces the measured floor, ratcheting toward 95% by the pilot. New gated code meets 95% from the start. The configured 95% floor is not yet enforced. | Prevents coverage from silently regressing. | Approved |
-| D-030 | **Fixtures (H-07, P2).** Use sanitized CSV fixtures generated from our own Odoo sandbox, never customer data. XLSX fixtures wait for the isolated reader. | Provides realistic integration fixtures while XLSX remains suspended. | Approved |
+| D-030 | **Fixtures (H-07, P2).** Use sanitized CSV fixtures from an available vendor sandbox, never customer data. The fixture source does not select the pilot ERP; XLSX fixtures wait for the isolated reader. | Provides realistic integration fixtures while XLSX remains suspended, without conflating test setup with vendor choice. | Approved; vendor-specific assumptions superseded by D-038 |
 | D-031 | **Preflight (H-01, P9, promoted).** `make doctor` is the first Track F task. It checks Python 3.12, uv, Docker Compose or reachable PostgreSQL, ports, `.env` and database connectivity, and reports which verification tier the environment supports. | Coding-agent sandboxes may lack the toolchain (R-12). | Approved |
 | D-032 | **Verification model.** Tier 1 is lint, format-check, typecheck and unit tests. Tier 2 is database-dependent checks (API and integration tests, `openapi-check`, `make verify`). A task is `PASS` only for the tiers it ran. Tier 2 remains unverified until GitHub Actions CI is green on the pull request. CI is the merge gate, and every task card states its required tier. | Makes verification claims explicit and prevents partial local checks from being reported as a full pass. | Approved; provided in the owner’s 2026-12-08 gate update |
 | D-033 | **Alias approval.** The project manager approves alias mappings in the unmatched queue. In Track F humans propose aliases through CLI or API; in Track G the data-quality agent may propose through the same endpoint. Approval is append-only and revocable by a new version. Findings and action proposals that depend on an alias show it as evidence. | Resolves O-03 and assigns a human owner for aliases. | Approved |
 | D-034 | **Documentation fix (H-04, P3).** Correct `docs/engineering/test-strategy.md` so the historical 37-case run and current 39-case run are not conflated. | A low-cost clarification of verification history. | Approved |
 | D-035 | **Track G is split in two.** G1 is dry-run: findings, gateway state machine with execution disabled, agents on the fake model and adapters in dry-run. G1 opens when C1–C10, S1, S2, S3, S6, P1, P2 and P9 pass. G2 is live execution, a real customer model and real customer data, and requires every gate item. The `gateway` schema is created in the Track F audit-log task and extended later. | G1 has no external side effect and gains schedule without weakening governance. | Approved; lead decision, owner may overrule |
 | D-036 | **`scripts/compare_workbooks.py` is guarded.** It refuses to run unless `CORTEX_ALLOW_UNSAFE_WORKBOOK_TOOLS=1` is set, warns even then, and no Makefile target sets the variable. The script calls the XLSX reader directly, outside the upload suspension (found during H-06). | Retains the external comparison exercise behind explicit opt-in because the reader is not resource-isolated. | Approved |
+| D-037 | **Frontend direction (Q9, selected B).** Build the production-oriented application, not a standalone visual prototype. The frontend connects to real APIs as backend capabilities become available. Define contracts before integration; build incrementally by feature; keep any demo data visibly separate from live data; implement loading, empty, error, permission and partial-data states from the start. | Production product behavior and reliable feature-by-feature delivery. | Approved; owner selected B on 2026-12-08 |
+| D-038 | **ERP priority (Q10, selected E).** Evaluate SAP, Oracle, Microsoft Dynamics 365 and Odoo, then select based on customer discovery. Compare target-customer prevalence, procurement/PO data access, API maturity, complexity/licensing, supplier/equipment/delivery/milestone coverage, cost, test environments and realistic fixtures. Do not select a vendor based on developer familiarity alone. | Prevents premature vendor lock-in; motivates a shared normalized procurement contract and common adapter boundary. | Approved; owner selected E on 2026-12-08 |
+| D-039 | **Pilot operating condition.** Pilot access is restricted to authorized customer users; real customer data is used only after the security and retention gates pass; consequential decisions remain human-approved. Live ERP execution remains disabled until G2 and its kill-switch/approval conditions pass. | Makes Q9/Q10's production direction consistent with the security, approval and dry-run gates. | Approved as owner-provided product direction, 2026-12-08 |
 
 
 **Decision-history update (2026-12-08):** The owner-provided schedule and
-updated decision material have been incorporated through D-036. O-16 remains
+updated decision material have been incorporated through D-039. O-16 remains
 open to verify external-review claims and line references against the
 repository; recorded decisions do not make those external claims verified facts.
 
@@ -79,7 +82,7 @@ repository; recorded decisions do not make those external claims verified facts.
 | ID | Risk | Impact | Mitigation | Checkpoint |
 |---|---|---|---|---|
 | R-01 | Scope against 40 days: hardening, auth, staging, actuals, gateway, four agents, ERP write-back. | Late or unsafe delivery. | Governance before breadth; the cut line (D-019); proposed weekly checkpoints in the entry gate. | Weekly |
-| R-02 | Sandbox status for SAP, Dynamics 365 and Oracle is unknown. | Live write-back not provable. | Odoo is live (D-009); the rest are dry-run until a sandbox is confirmed. | 2026-12-14 |
+| R-02 | Customer discovery has not selected an ERP among SAP, Oracle, Microsoft Dynamics 365 and Odoo; sandbox and data-access evidence may be incomplete. | Premature lock-in, insufficient procurement coverage or an untestable connector. | Apply D-038's scorecard; keep adapters vendor-neutral and all unselected/unavailable providers in dry-run. | O-06/O-17 |
 | R-03 | A single approver on ERP write-backs. | An error or compromised account approves a bad write. | Dry-run by default, per-action limits in policy, idempotency keys, audit log, and a compensation action in the catalog. | Contract C5 |
 | R-04 | No development model; the customer's model arrives late. | Agent behaviour unverified against a real model. | Fake model and provider interface; an evaluation set run once a customer model is available. | Gate P2 |
 | R-05 | No actuals yet. | No labels for scoring. | Scoring parked (D-017); actuals capture built (D-014). | Gate P6 |
@@ -93,6 +96,9 @@ repository; recorded decisions do not make those external claims verified facts.
 | R-13 | The alias approver (project manager) differs from the write-back approver (procurement manager). | A bad alias could point an action at the wrong PO and lead to an ERP write. | Aliases are revocable and shown as evidence in dependent proposals; the write-back approver reviews them. | C5 |
 | R-14 | Retention redaction may appear to conflict with an append-only audit log. | Raw data may be retained too long or audit history may be weakened. | Redact raw payload columns only; the audit log stores hashes, never raw rows (D-027). | C3 |
 | R-15 | H-06 (XLSX suspension) was merged without lead review, at the owner's request. | A flaw in the boundary check, or a broken `make seed`, may go unnoticed. | Require green CI; run `make seed` or confirm its inputs are CSV; retain a renamed-workbook `.csv` rejection test. | At merge |
+| R-16 | A production frontend increases the exposed attack surface and can display stale or synthetic data as live. | Unauthorized access or a misleading procurement decision. | OIDC, per-workspace/role checks, same-origin API, explicit demo separation, state-specific UI tests and restricted deployment before customer access. | C10/C11, S1/S2/S6 |
+| R-17 | ERP evaluation may be based on incomplete discovery, marketing claims or unavailable test systems. | Poor coverage, excessive integration cost or a provider choice that cannot be tested. | Score every candidate with evidence and confidence; keep selection open and live writes disabled until a sandbox and G2 proof exist. | O-06/O-17 |
+| R-18 | The v0.1 loopback-only API and the customer-accessible pilot frontend have different network assumptions. | A shortcut could expose an unauthenticated API or block legitimate restricted access. | Resolve O-19 and verify the authenticated proxy/session topology before any non-loopback exposure. | Before pilot access |
 
 ## Open items
 
@@ -103,7 +109,7 @@ repository; recorded decisions do not make those external claims verified facts.
 | O-03 | Resolved by D-033: the project manager approves alias mappings for the unmatched queue. |
 | O-04 | Default finding thresholds (slip days, concentration percentage) for the demo policy file. |
 | O-05 | Retention approach is decided (D-027); default period and retention of agent runs remain open for C4. |
-| O-06 | Sandbox status for SAP, Dynamics 365 and Oracle. |
+| O-06 | ERP customer-discovery/evaluation outcome and sandbox status for SAP, Oracle, Microsoft Dynamics 365 and Odoo. No ERP is selected yet (D-038). |
 | O-07 | Agent-boundary ADR: path, graph design, checkpoint storage, provider interface. |
 | O-08 | ERP adapter contract: writable fields per ERP, compensation per action. |
 | O-09 | Approval expiry and what happens to a stale proposal. |
@@ -114,6 +120,9 @@ repository; recorded decisions do not make those external claims verified facts.
 | O-14 | Capabilities of each coding tool's sandbox (Python 3.12, uv, PostgreSQL). |
 | O-15 | Measured coverage baseline for the CI floor (D-029). |
 | O-16 | Verify the external review's claims and line references against the repository. |
+| O-17 | Customer-discovery sample, evaluation evidence and scorecard weighting for the four ERP candidates (D-038). |
+| O-18 | Select frontend framework/toolchain and deployment/serving approach through C11; check dependency, licence, accessibility and maintenance cost. |
+| O-19 | Reconcile the current loopback-only API with restricted customer access to the production frontend; define and verify origin, proxy, OIDC/session and CSRF boundaries. |
 
 ## Reconciliation note
 
