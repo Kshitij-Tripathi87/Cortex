@@ -17,10 +17,19 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+# Keep the existing frozen editable lock entry buildable without including the
+# service package in a distribution. Refreshing the lock treats the project as
+# non-packaged because package=false.
 [tool.uv]
-# The service is run from its checkout; deployment builds a container from it.
-# Do not build or install a wheel whose source-tree resources would be missing.
 package = false
+
+[tool.setuptools]
+packages = []
+py-modules = []
 
 [dependency-groups]
 dev = [
