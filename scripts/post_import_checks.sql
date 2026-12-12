@@ -40,10 +40,15 @@
 --   row count; there is nothing else to copy.
 --
 -- WHAT IS PRINTED
---   Counts, labels, entity types and UUIDs only. No names, no free text and
---   no source cell values: this file is pasted into an evidence log, and the
+--   Counts, labels, entity types and UUIDs only. No names, no natural keys
+--   (no supplier or PO codes), no free text and no source cell values: the
 --   ledger holds raw customer values (L-23, L-24). To see a record, look it
 --   up through the API by the id printed here.
+--
+--   Plan section 8: the evidence log holds counts, ids and hashes only. Copy
+--   the headings, the counts and the ids into it; leave the raw output on
+--   screen. Nothing here prints a customer identifier, so the log built from
+--   these results stays inside that rule.
 --
 -- COMPATIBILITY
 --   Written for PostgreSQL 16 and expected to behave identically on any 16.x.
@@ -79,6 +84,10 @@ BEGIN TRANSACTION READ ONLY;
 SELECT coalesce(nullif(:'as_of', 'current_date')::date, current_date) AS as_of_date \gset
 
 \echo 'Post-import checks. Reference date (as_of_date):' :'as_of_date'
+
+-- The server version goes into the evidence log: the checks were measured on
+-- 16.2 and this run is the confirmation on the pinned image (plan condition 8).
+SELECT version() AS server_version;
 
 
 -- =====================================================================================
@@ -497,7 +506,7 @@ ORDER BY a.purchase_order_id, a.actual_date;
 -- Use     : the baseline. Run it before the first import and after every commit; the
 --           deltas are the proof of what the import did.
 \echo '--- C7  counts per entity per workspace (INFORMATIONAL, always returns rows)'
-SELECT w.slug,
+SELECT w.id AS workspace_id,
        (SELECT count(*) FROM projects p                     WHERE p.workspace_id = w.id) AS projects,
        (SELECT count(*) FROM suppliers s                    WHERE s.workspace_id = w.id) AS suppliers,
        (SELECT count(*) FROM equipment e                    WHERE e.workspace_id = w.id) AS equipment,
@@ -511,7 +520,7 @@ SELECT w.slug,
        (SELECT count(*) FROM ingestion_rows r
           JOIN ingestion_batches b ON b.id = r.batch_id    WHERE b.workspace_id = w.id) AS ingestion_rows
 FROM workspaces w
-ORDER BY w.slug;
+ORDER BY w.id;
 
 
 -- C8b --------------------------------------------------------------------------------
