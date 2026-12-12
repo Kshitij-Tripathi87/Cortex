@@ -136,8 +136,9 @@ marked **gated**.
 21. **(Gated, Track F)** Only the retention routine, under its dedicated
     database role, may redact raw source values. Nothing else updates or
     deletes them.
-22. **Applies now.** Every upload endpoint has size, concurrency and timeout
-    limits, CSV included.
+22. **Applies now.** Every upload endpoint has a size limit, CSV included.
+    Concurrency and timeout limits apply from task F-07 (S9); until then the
+    gap is recorded in `docs/engineering/known-limitations.md` (L-10, L-35).
 23. **Applies now.** Deployment is source-only: a container built from the
     checkout. Do not add or restore wheel packaging without an ADR.
 

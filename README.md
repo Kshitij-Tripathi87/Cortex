@@ -60,6 +60,9 @@ make migrate             # apply the schema to the development database
 make test-unit
 ```
 
+> `make db-up` has not yet been run by a person on a developer machine (V-01).
+> The installation test results will update this.
+
 Start the API:
 
 ```bash
