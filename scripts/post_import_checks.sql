@@ -46,8 +46,16 @@
 --   up through the API by the id printed here.
 --
 -- COMPATIBILITY
---   PostgreSQL 16.2 and 16.16: standard SQL and JSONB only, nothing
---   version-specific.
+--   Written for PostgreSQL 16 and expected to behave identically on any 16.x.
+--   It uses only standard SQL, JSONB, LATERAL, window-free aggregation and psql
+--   variables: nothing that changed between minor releases.
+--
+--   Measured on 16.2 only. The 16.16 image that infra/docker-compose.yml pins
+--   was not run when this file was added (no 16.16 binary was reachable, and
+--   building it needed bison). This is therefore an expectation, not a
+--   measurement: the first run on the test machine is the real confirmation.
+--   If 16.16 rejects anything here, that is a finding, and this comment is what
+--   to correct.
 --
 -- COLUMNS
 --   Every table and column named below was read from the migrations in
