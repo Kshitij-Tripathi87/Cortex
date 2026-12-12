@@ -3,12 +3,10 @@
 The suite proves behaviour, not coverage. A test passes when it shows a
 specific assertion of the contracts, not when a route answers 200.
 
-CI measures coverage across the full suite and enforces a floor set to the
-measured percentage rounded down to a whole number. The first PR CI run
-measured 98.82%, so the enforced floor is 98%; the recorded ratchet goal is
-95%. The plan is to raise the floor in steps to at least 95% by 2027-01-17
-(the current measurement already exceeds that goal). New gated code meets
-95% coverage from the start.
+CI measures coverage across the full suite and enforces a floor of 98%, set to
+the measured percentage rounded down to a whole number. The first PR CI run
+measured 98.82%. The floor is never lowered. New gated code meets 98% coverage
+from the start.
 
 ## Levels
 
