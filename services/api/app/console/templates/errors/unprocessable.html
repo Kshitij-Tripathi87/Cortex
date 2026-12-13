@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Request not accepted · Cortex Console{% endblock %}
+
+{% block content %}
+  <section class="error-page" aria-labelledby="error-title">
+    <p class="eyebrow">422 · Request not accepted</p>
+    <h1 id="error-title">The request could not be processed</h1>
+    <p>Check the submitted information and try again.</p>
+    <p class="request-reference">Request ID: <code>{{ request_id }}</code></p>
+  </section>
+{% endblock %}

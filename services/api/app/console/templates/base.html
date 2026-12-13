@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"selfRequestsOnly":true,"allowScriptTags":false,"allowEval":false,"includeIndicatorStyles":false}'>
+  <title>{% block title %}Cortex Console{% endblock %}</title>
+  <link rel="stylesheet" href="/console/static/tokens.css">
+  <link rel="stylesheet" href="/console/static/app.css">
+  <script src="/console/static/htmx.min.js" defer integrity="sha512-YdHy6FzjD4qoyI/yWGIbsKnJHe98r96np9XeYp3ovFL+0sNP/NbDrYlSLDr5a6Ndi5sRi9GgJj+suE7yLeUMNQ==" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <a class="brand" href="/console/" aria-label="Cortex Console home">Cortex</a>
+    <p class="product-name">Supply Chain Intelligence</p>
+  </header>
+  <div class="page-layout">
+    {% include "partials/navigation.html" %}
+    <main id="main-content" class="main-content" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

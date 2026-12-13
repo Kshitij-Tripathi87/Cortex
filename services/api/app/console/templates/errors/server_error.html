@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Temporary error · Cortex Console{% endblock %}
+
+{% block content %}
+  <section class="error-page" aria-labelledby="error-title">
+    <p class="eyebrow">Service error</p>
+    <h1 id="error-title">We could not complete this request</h1>
+    <p>Quote the request ID when reporting this problem.</p>
+    <p class="request-reference">Request ID: <code>{{ request_id }}</code></p>
+  </section>
+{% endblock %}

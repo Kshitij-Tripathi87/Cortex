@@ -1,0 +1,14 @@
+<nav class="primary-navigation" aria-label="Primary navigation" data-role-gating="server-side">
+  <h2 class="navigation-heading">Workspace</h2>
+  <ul class="navigation-list">
+    {% for item in navigation_items|default([]) %}
+      {% if item.visible %}
+        <li>
+          <a href="{{ item.href }}" data-required-roles="{{ item.required_roles|join(',') }}"{% if item.active %} aria-current="page"{% endif %}>
+            {{ item.label }}
+          </a>
+        </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</nav>

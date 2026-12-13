@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · Cortex Console{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <p class="eyebrow">Pilot workspace</p>
+    <h1>{{ page_title }}</h1>
+    <p class="lede">A read-only console for evidence-backed procurement work.</p>
+  </header>
+  {% include "partials/empty_state.html" with context %}
+{% endblock %}
