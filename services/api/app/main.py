@@ -13,10 +13,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.api.body_limit import BodySizeLimitMiddleware
 from app.api.v1.endpoints import health
 from app.api.v1.router import api_router
+from app.console.router import STATIC_DIR
+from app.console.router import router as console_router
+from app.console.security import ConsoleSecurityApp
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -55,7 +59,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database.dispose()
             _log.info("Stopped %s", settings.app_name)
 
-    application = FastAPI(
+    # ConsoleSecurityApp wraps Starlette's complete middleware stack so even
+    # framework-generated unhandled 500 responses receive console headers.
+    application = ConsoleSecurityApp(
         title=API_TITLE,
         version=API_VERSION,
         description=API_DESCRIPTION,
@@ -78,6 +84,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(application)
 
     application.include_router(health.router)
+    # Mount static files before the console catch-all route.
+    application.mount(
+        "/console/static",
+        StaticFiles(directory=str(STATIC_DIR)),
+        name="console-static",
+    )
+    application.include_router(console_router, prefix="/console")
     application.include_router(api_router, prefix=settings.api_v1_prefix)
     return application
 

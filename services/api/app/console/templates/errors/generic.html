@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Request failed · Cortex Console{% endblock %}
+
+{% block content %}
+  <section class="error-page" aria-labelledby="error-title">
+    <p class="eyebrow">Request failed</p>
+    <h1 id="error-title">The request could not be completed</h1>
+    <p class="request-reference">Request ID: <code>{{ request_id }}</code></p>
+  </section>
+{% endblock %}
